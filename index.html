@@ -3707,6 +3707,8 @@ const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
   function toScreen(fx, fy){ const r = frame(); return [r.ox + fx * fm.w * r.k, r.oy + fy * fm.h * r.k, r.k]; }
   // onde o AION está na tela (para os hologramas abrirem ao lado direito dele)
+  // mapa da sala (px da imagem 1920x1080) para a tela e de volta: usado pelo AION 3D para andar pelo chão
+  window.AION_room = {toScreen: (px, py) => { const [x, y, k] = toScreen(px / fm.w, py / fm.h); return [x, y, k]; }, toRoom: (sx, sy) => { const r = frame(); return [(sx - r.ox) / r.k, (sy - r.oy) / r.k]; }, fmt: () => f};
   window.AION_bot = () => { if (!on()) return null; const [x, y, k] = toScreen(fm.bot[0], fm.bot[1]); return {x, y, hw: fm.w * k * fm.bw, hh: fm.h * k * fm.bh}; };
   function hots(){
     layout();
@@ -3916,8 +3918,33 @@ const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
     camera.position.set(0, .95, d); camera.lookAt(0, .52, 0); camera.updateMatrixWorld();
     const ndc = new THREE.Vector3(px / W * 2 - 1, -(py / H * 2 - 1), .5).unproject(camera), dir = ndc.sub(camera.position).normalize();
     const kk = -camera.position.y / dir.y, hit = camera.position.clone().add(dir.multiplyScalar(kk));
-    if (A) A.root.position.set(hit.x, 0, hit.z); blob.position.set(hit.x, .002, hit.z); floorGlow.position.set(hit.x, .05, hit.z + .3); if (A) key.target = A.root;
+    HOMEH = targetH; HOME.copy(hit); if (!WALK.ready){ WALK.pos.copy(hit); WALK.ready = true; }
+    else if (WALK.roomPos){ const g = groundOf(WALK.roomPos[0], WALK.roomPos[1]); if (g) WALK.pos.copy(g); }
   }
+  // ponto da imagem da sala (px 1920x1080) -> ponto no chão da cena 3D
+  const ray = new THREE.Raycaster(), HOME = new THREE.Vector3();
+  function groundOf(px, py){
+    if (!window.AION_room) return null; const [sx, sy] = AION_room.toScreen(px, py);
+    const ndc = new THREE.Vector3(sx / W * 2 - 1, -(sy / H * 2 - 1), .5).unproject(camera), dir = ndc.sub(camera.position).normalize();
+    if (dir.y > -.01) return null; const k = -camera.position.y / dir.y; return camera.position.clone().add(dir.multiplyScalar(k));
+  }
+  function roomOf(v){ if (!window.AION_room) return null; const p = v.clone().project(camera); return AION_room.toRoom((p.x + 1) / 2 * W, (1 - p.y) / 2 * H); }
+  /* ---------- passeio pela nave: lugares (px no chão da imagem), direção para onde ele olha ao chegar e o que faz lá ---------- */
+  const SPOTS = {
+    home:    {px: null, face: 0, action: null},
+    studio:  {px: [720, 800], h: 300, face: -2.25, action: 'use'},    // ao lado da mesa de produção, de frente para os monitores
+    console: {px: [1330, 830], h: 345, face: 2.35, action: 'use'},    // diante do console da direita
+    window:  {px: [960, 750], h: 285, face: Math.PI, action: 'gaze'}  // perto do vidro, olhando o espaço
+  };
+  const WALK = {pos: new THREE.Vector3(), ready: false, to: 'home', at: 'home', walking: false, yaw: 0, roomPos: null, since: performance.now(), want: 'home', wantT: 0};
+  function spotPos(n){ const s = SPOTS[n]; return n === 'home' || !s.px ? HOME.clone() : groundOf(s.px[0], s.px[1]); }
+  // a foto da sala tem perspectiva bem mais forte que a câmera 3D: a altura do AION em cada lugar é calibrada pela mobília
+  const UP = new THREE.Vector3(0, 1.15, 0);
+  function natH(v){ const a = v.clone().project(camera), b2 = v.clone().add(UP).project(camera); return Math.max(1, (a.y - b2.y) / 2 * -H); }
+  function wantH(n){ if (n === 'home' || !SPOTS[n].h) return HOMEH; const k = window.AION_room ? AION_room.toScreen(0, 0)[2] : 1; return SPOTS[n].h * k; }
+  let HOMEH = 400, curH = 0;
+  function goTo(n){ if (WALK.to === n && (WALK.walking || WALK.at === n)) return; WALK.to = n; WALK.walking = true; WALK.at = null;
+    const t = spotPos(n); WALK.total = t ? Math.max(.05, t.clone().sub(WALK.pos).setY(0).length()) : 1; WALK.fromH = curH || wantH('home'); }
 
   // ligações com o resto do site: estado da conversa, cor dos LEDs, painéis abertos, viagens
   let gesture = null, lastGreet = 0, warping = false, cor = '';
@@ -3927,12 +3954,46 @@ const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
     return /^(ia|hq|mix|splice)$/.test(z.dataset.id) ? -1 : /^(news|alerts)$/.test(z.dataset.id) ? 1 : 0;
   }
   const clock = new THREE.Clock();
+  let WANDER = 60000;
+  const angDiff = (a, b) => { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; };
+  const turnTo = (a, b, k) => a + angDiff(a, b) * Math.min(1, k);
+  scene.add(key.target);
+  // tocar no AION onde ele estiver (fora da plataforma) também chama a conversa
+  addEventListener('click', e => { if (!A || WALK.at === 'home' && !WALK.walking) return; if (e.target.closest('button,a,input,.holo,.rail,.hz,.dock,.cfg,.sheet,#holoMap')) return;
+    const top = WALK.pos.clone().add(new THREE.Vector3(0, 1.2, 0)).project(camera), bot = WALK.pos.clone().project(camera);
+    const x = (bot.x + 1) / 2 * W, y0 = (1 - top.y) / 2 * H, y1 = (1 - bot.y) / 2 * H, hw = (y1 - y0) * .32;
+    if (Math.abs(e.clientX - x) < hw && e.clientY > y0 && e.clientY < y1) dispatchEvent(new CustomEvent('aion-bot-tap')); });
   (function loop(){
     requestAnimationFrame(loop);
     const b = window.AION_bot && AION_bot();
     if (!A || !b || !window.AION_3dOn || document.body.classList.contains('hm-full') || document.hidden){ cv.style.visibility = 'hidden'; clock.getDelta(); return; }
     cv.style.visibility = 'visible'; fit(b);
     const dt = Math.min(clock.getDelta(), .05);
+    // para onde ir: painel do estúdio -> mesa; notícias/avisos -> console; conversa ou nada aberto -> plataforma; às vezes, a janela
+    const now = performance.now(), zone = document.querySelector('.hz.on'), zid = zone ? zone.dataset.id : '';
+    const talking = typeof S !== 'undefined' && (S.speaking || S.listening || S.thinking);
+    let want = /^(ia|hq|mix|splice)$/.test(zid) ? 'studio' : /^(news|alerts)$/.test(zid) ? 'console' : 'home';
+    if (want === 'home' && !talking && WALK.at === 'home' && now - WALK.since > WANDER){ want = 'window'; }
+    if (want === 'home' && WALK.to === 'window' && now - WALK.since < 9000 && !talking) want = 'window';
+    if (want !== WALK.want){ WALK.want = want; WALK.wantT = now; }
+    if (now - WALK.wantT > (want === 'home' ? 1600 : 700)) goTo(want);   // espera o painel firmar (passar o mouse rápido não faz ele andar)
+    let walkNow = false;
+    if (WALK.walking){
+      const tgt = spotPos(WALK.to); if (tgt){ const d = tgt.clone().sub(WALK.pos); d.y = 0; const dist = d.length();
+        if (dist < .03){ WALK.walking = false; WALK.at = WALK.to; WALK.since = now; if (WALK.to === 'home') WANDER = 45000 + Math.random() * 40000; }
+        else { const step = Math.min(dist, dt * .62 * (A.root.scale.x || 1)); const head = Math.atan2(d.x, d.z);
+          WALK.yaw = turnTo(WALK.yaw, head, dt * 5); if (Math.abs(angDiff(WALK.yaw, head)) < .9){ WALK.pos.add(d.normalize().multiplyScalar(step)); walkNow = true; } } }
+    } else { const s = SPOTS[WALK.at || 'home']; const speakingNow = typeof S !== 'undefined' && (S.speaking || S.listening), faceT = WALK.at === 'home' || speakingNow ? 0 : s.face; WALK.yaw = turnTo(WALK.yaw, faceT, dt * 3); }
+    WALK.roomPos = roomOf(WALK.pos);
+    // altura na tela: no lugar, a calibrada; andando, vai de uma para a outra conforme o caminho
+    if (WALK.walking){ const tgt = spotPos(WALK.to), left = tgt ? tgt.clone().sub(WALK.pos).setY(0).length() : 0, pr = Math.min(1, Math.max(0, 1 - left / (WALK.total || 1))), e = pr * pr * (3 - 2 * pr);
+      curH = WALK.fromH + (wantH(WALK.to) - WALK.fromH) * e; }
+    else curH = wantH(WALK.at || 'home');
+    const sc = curH / natH(WALK.pos); A.root.scale.setScalar(sc); blob.scale.set(sc, sc * .7, sc);
+    A.root.position.copy(WALK.pos); A.root.rotation.y = WALK.yaw;
+    blob.position.set(WALK.pos.x, .002, WALK.pos.z); floorGlow.position.set(WALK.pos.x, .05, WALK.pos.z + .3);
+    key.position.set(WALK.pos.x - 1.8, 2.6, WALK.pos.z + 2); key.target.position.copy(WALK.pos); key.target.updateMatrixWorld();
+    const action = !walkNow && !WALK.walking && WALK.at && SPOTS[WALK.at] && !(typeof S !== 'undefined' && (S.speaking || S.listening)) ? SPOTS[WALK.at].action : null;   // falando com você, ele se vira e conversa
     if (typeof S !== 'undefined'){
       if (S.greet && S.greet !== lastGreet){ lastGreet = S.greet; gesture = 'wave:' + S.greet; }
       const w = document.body.classList.contains('warp'); if (w && !warping) gesture = 'point:' + Date.now(); warping = w;
@@ -3940,8 +4001,8 @@ const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (c && c !== cor){ cor = c; try { A.setColor(c); rim.color.set(c); floorGlow.color.set(c); } catch(e){} }
       const st = S.speaking ? 'speaking' : S.thinking ? 'thinking' : S.listening ? 'listening' : 'idle';
       const lv = S.speaking ? (S.level >= 0 ? S.level : .25 + .25 * Math.abs(Math.sin(clock.elapsedTime * 9))) : 0;
-      A.update(dt, {state: st, level: lv, gesture, look: lookTarget()});
-    } else A.update(dt, {});
+      A.update(dt, {state: st, level: lv, gesture: walkNow ? null : gesture, look: WALK.at === 'home' && !WALK.walking ? lookTarget() : 0, walk: walkNow, action});
+    } else A.update(dt, {walk: walkNow, action});
     renderer.render(scene, camera);
   })();
 })();

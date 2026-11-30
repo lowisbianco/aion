@@ -111,11 +111,14 @@ function build(THREE, gltf, opts){
     open:   {armL: [.75, 0, .55, .5], armR: [.75, 0, .55, .5], head: [.12, 0, 0], chest: [.04, 0, 0]},
     point:  {armL: [.05, 0, .1, .18], armR: [1.45, 0, .45, .1], head: [0, -.35, 0], chest: [0, -.2, 0]},
     cheer:  {armL: [.2, 0, 2.65, .35], armR: [.2, 0, 2.65, .35], head: [-.18, 0, 0], chest: [-.05, 0, 0]},
-    dance:  {armL: [.5, 0, .7, 1.5], armR: [.5, 0, .7, 1.5], head: [0, 0, 0], chest: [0, 0, 0]}
+    dance:  {armL: [.5, 0, .7, 1.5], armR: [.5, 0, .7, 1.5], head: [0, 0, 0], chest: [0, 0, 0]},
+    use:    {armL: [.95, 0, .22, 1.05], armR: [.95, 0, .22, 1.05], head: [.28, 0, 0], chest: [.12, 0, 0]},
+    gaze:   {armL: [.05, 0, .12, .25], armR: [.05, 0, .12, .25], head: [-.12, 0, 0], chest: [-.03, 0, 0]},
+    walk:   {armL: [0, 0, .12, .35], armR: [0, 0, .12, .35], head: [.02, 0, 0], chest: [.04, 0, 0]}
   };
   const cur = {armL: [...P.idle.armL], armR: [...P.idle.armR], head: [0, 0, 0], chest: [0, 0, 0], turn: 0};
   const S = {gesture: null, gid: null, gestureT: 0};
-  let t = 0, blinkAt = 2, blinkT = -1;
+  let t = 0, blinkAt = 2, blinkT = -1, ph = 0, walkW = 0;
   const lerp = (a, b, k) => a + (b - a) * k;
   const qe = (x, y, z) => new Q().setFromEuler(new E(x, y, z, 'XYZ'));
   const hips0 = B.Hips.b.position.clone();
@@ -133,7 +136,9 @@ function build(THREE, gltf, opts){
     st = st || {}; t += dt; const k = 1 - Math.pow(.0025, dt);
     if (st.gesture && st.gesture !== S.gid){ S.gid = st.gesture; S.gesture = String(st.gesture).split(':')[0]; S.gestureT = 0; if (!P[S.gesture]) S.gesture = null; }
     if (S.gesture){ S.gestureT += dt; if (S.gestureT > (S.gesture === 'dance' ? 6 : 2.8)) S.gesture = null; }
-    const pose = S.gesture || ({speaking: 'talk', listening: 'listen', thinking: 'think', holo: 'open'})[st.state] || 'idle';
+    // andar e usar painel têm prioridade; gestos esperam ele parar
+    walkW = lerp(walkW, st.walk ? 1 : 0, 1 - Math.pow(.002, dt)); if (st.walk) ph += dt * Math.PI * 2 * (st.cadence || 1.7);
+    const pose = st.walk ? 'walk' : st.action || S.gesture || ({speaking: 'talk', listening: 'listen', thinking: 'think', holo: 'open'})[st.state] || 'idle';
     const T = P[pose], lv = pose === 'talk' ? (st.level || 0) : 0;
     for (const a of ['armL', 'armR']) for (let i = 0; i < 4; i++) cur[a][i] = lerp(cur[a][i], T[a][i], k);
     for (let i = 0; i < 3; i++){ cur.head[i] = lerp(cur.head[i], T.head[i], k); cur.chest[i] = lerp(cur.chest[i], T.chest[i], k); }
@@ -144,8 +149,10 @@ function build(THREE, gltf, opts){
     let bob = br * .003, hy = 0;
     if (pose === 'dance'){ bob += Math.abs(Math.sin(t * 6)) * .03; hy = Math.sin(t * 3) * .3; }
     if (pose === 'cheer') bob += Math.abs(Math.sin(t * 5)) * .025;
-    B.Hips.b.position.set(hips0.x + sway * .6, hips0.y + bob * 100, hips0.z);   // o Hips está em centímetros (armadura em escala 0,01)
-    const hips = qe(0, hy, sway * .02);
+    const sw = Math.sin(ph), cw = Math.cos(ph);
+    bob += walkW * (Math.abs(cw) * .014 - .006);
+    B.Hips.b.position.set(hips0.x + sway * .6 * (1 - walkW) + sw * .9 * walkW, hips0.y + bob * 100, hips0.z);   // o Hips está em centímetros (armadura em escala 0,01)
+    const hips = qe(0, hy + sw * .12 * walkW, sway * .02 * (1 - walkW) - sw * .03 * walkW);
     D.Hips.copy(hips);
     const chestQ = hips.clone().multiply(qe(cur.chest[0] + br * .012, cur.chest[1] + cur.turn * .35, cur.chest[2] - sway * .015));
     const part = f => hips.clone().slerp(chestQ, f);
@@ -161,12 +168,16 @@ function build(THREE, gltf, opts){
     if (pose === 'dance'){ dl = Math.sin(t * 6) * .45; dr = -dl; }
     if (pose === 'wave') wave = Math.sin(t * 9) * .4;
     const handO = pose === 'open' ? Math.sin(t * 1.8) * .18 : 0;
-    arm(1, [cur.armL[0] + dl + handO, 0, cur.armL[2] + br * .015, cur.armL[3]], chestQ, 0, pose === 'open' ? -.5 : -.1);
-    arm(-1, [cur.armR[0] + dr - handO, 0, cur.armR[2] + br * .015 + wave * .25, cur.armR[3]], chestQ, wave, pose === 'open' ? -.5 : pose === 'think' ? -.6 : -.1);
+    dl += -sw * .42 * walkW; dr += sw * .42 * walkW;
+    if (pose === 'use'){ dl += Math.sin(t * 7.5) * .05 + Math.sin(t * .9) * .12; dr += Math.sin(t * 6.3 + 1) * .05 - Math.sin(t * .9) * .12; }
+    arm(1, [cur.armL[0] + dl + handO, 0, cur.armL[2] + br * .015, cur.armL[3]], chestQ, 0, pose === 'open' || pose === 'use' ? -.5 : -.1);
+    arm(-1, [cur.armR[0] + dr - handO, 0, cur.armR[2] + br * .015 + wave * .25, cur.armR[3]], chestQ, wave, pose === 'open' || pose === 'use' ? -.5 : pose === 'think' ? -.6 : -.1);
     // pernas: leve flexão (balanço e dança)
     const bend = .03 + Math.abs(sway) * .02 + (pose === 'dance' ? Math.abs(Math.sin(t * 6)) * .2 : 0);
-    ['Left', 'Right'].forEach(L => { const upq = hips.clone().multiply(qe(-bend, 0, 0)); D[L + 'UpLeg'].copy(upq);
-      const kq = upq.clone().multiply(qe(bend * 2, 0, 0)); D[L + 'Leg'].copy(kq); D[L + 'Foot'].copy(hips); if (D[L + 'ToeBase']) D[L + 'ToeBase'].copy(hips); });
+    ['Left', 'Right'].forEach((L, i) => { const s = i ? -1 : 1, swing = s * sw * .48 * walkW, lift = Math.max(0, s * cw) * .75 * walkW;   // perna que avança dobra o joelho
+      const upq = hips.clone().multiply(qe(-bend * (1 - walkW) - swing - lift * .35, 0, 0)); D[L + 'UpLeg'].copy(upq);
+      const kq = upq.clone().multiply(qe(bend * 2 * (1 - walkW) + lift, 0, 0)); D[L + 'Leg'].copy(kq);
+      const fq = hips.clone().multiply(qe(-swing * .3, 0, 0)); D[L + 'Foot'].copy(fq); if (D[L + 'ToeBase']) D[L + 'ToeBase'].copy(fq); });
     applyPose();
 
     // rosto
@@ -176,7 +187,7 @@ function build(THREE, gltf, opts){
     F.happy = pose === 'listen' || pose === 'think' ? 0 : 1;
     F.mouth = pose === 'talk' ? Math.max(0, Math.min(1, lv * 1.3)) : 0;
     F.lookX = lerp(F.lookX, pose === 'think' ? .4 : (st.look || 0) * .5 + idleLook * .6, k);
-    F.lookY = lerp(F.lookY, pose === 'think' ? -.6 : 0, k);
+    F.lookY = lerp(F.lookY, pose === 'think' ? -.6 : pose === 'use' ? .5 : 0, k);
     F.smile = pose === 'cheer' || pose === 'wave' ? 1.3 : pose === 'think' ? .3 : 1;
     drawFace();
     const pulse = .75 + .25 * Math.sin(t * 2.2) + lv * .6;
