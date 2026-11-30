@@ -2111,7 +2111,23 @@ const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // fundos já criados ficam guardados (até 12) para voltar a eles quando quiser
   function wallList(){ try { return JSON.parse(store.get('aion-walls') || '[]'); } catch(e){ return []; } }
   function wallWrite(L){ while (L.length){ try { localStorage.setItem('aion-walls', JSON.stringify(L)); return; } catch(e){ L.pop(); } } try { localStorage.setItem('aion-walls', '[]'); } catch(e){} }
-  function wallSave(w){ const L = wallList().filter(x => x.src !== w.src); L.unshift(Object.assign({at: Date.now()}, w)); wallWrite(L.slice(0, 12)); }
+  // favoritos (fav: true) nunca saem da lista; os demais ficam até 12
+  function wallSave(w){ const L = wallList().filter(x => x.src !== w.src); L.unshift(Object.assign({at: Date.now()}, w)); const F = L.filter(x => x.fav), O = L.filter(x => !x.fav); wallWrite(F.concat(O.slice(0, Math.max(0, 12 - F.length)))); }
+  // fundo favorito fixo: vale dos dinossauros. Na primeira abertura a nave gera a imagem (só imagem, sem vídeo), aplica e guarda nos favoritos.
+  const WALL_DINO = {key: 'dino', mood: 'vale dos dinossauros',
+    prompt: 'Ultra realistic cinematic wide panoramic landscape photograph, 16:9, lush green mountains with several cascading waterfalls falling into a misty valley, prehistoric jungle, a large calm long-necked sauropod dinosaur standing near the river in the foreground, golden morning light, composed for a wide panoramic spaceship window, rich detail, 8k, no people, no text, no watermark, no window frame'};
+  async function wallPreset(P){
+    const old = wallList().find(w => w.key === P.key); if (old && old.src){ applyWall(old); cap.textContent = 'Fundo de tela: ' + old.mood + '.'; return 'fundo aplicado: ' + old.mood; }
+    if (Date.now() - wallBusy < 8000) return 'já estou criando o fundo'; wallBusy = Date.now();
+    cap.textContent = 'Criando o fundo de tela: ' + P.mood + '…';
+    let src = '';
+    try { const r = await fetch('/api/image?gerar=1', {method: 'POST', headers: {'content-type': 'application/json', 'x-aion-key': store.get('aion-key') || ''}, body: JSON.stringify({prompt: P.prompt, w: 1344, h: 768})}); const j = await r.json(); src = j.src || ''; } catch(e){}
+    if (!src){ cap.textContent = 'Não consegui gerar o fundo agora. Diga “vale dos dinossauros” para tentar de novo.'; return 'falhou'; }
+    const w = {src, mood: P.mood, key: P.key, fav: true, at: Date.now()};
+    wallSave(w); applyWall(w); cap.textContent = 'Fundo novo: ' + P.mood + '. Diga “ver fundos” para alternar, ou “volta para o espaço”.';
+    return 'fundo aplicado: ' + P.mood;
+  }
+  if (!store.get('aion-wall-dino')){ store.set('aion-wall-dino', '1'); setTimeout(() => wallPreset(WALL_DINO), 2500); }
   function wallSet(src, patch){ const L = wallList(); const w = L.find(x => x.src === src); if (w){ Object.assign(w, patch); wallWrite(L); } }
   function wallUse(i){ const w = wallList()[i]; if (!w) return; applyWall(w); cap.textContent = 'Fundo de tela: ' + w.mood + '.'; if (!w.video) wallPoll(); }
   setTimeout(wallPoll, 4000);
@@ -2296,6 +2312,7 @@ const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
       const cid = corPorNome(t); if (cid){ setLuz(cid); cap.textContent = 'Luzes: ' + (LUZES.find(l => l.id === cid) || {}).name + '.'; return; } }
     // fundos guardados e holograma da galáxia
     if (has(/(ver|mostra|mostrar|abre|abrir|lista|meus|quais).{0,20}fundos|fundos (salvos|favoritos|guardados)/)){ HOLO.show('fundos'); return; }
+    if (has(/dinossauro|vale dos dino/) && has(/fundo|coloca|coloque|poe|ponha|quero|volta|aplica|mostra|vale/)){ wallPreset(WALL_DINO); return; }
     if (has(/splice|\bsamples?\b|\bloops?\b|one ?shot/) && (has(/splice/) || SOM_INST.some(([re]) => re.test(t)))){ spliceSearch(txt); return; }
     if (has(/holograma|mapa (da|de) galaxia|via lactea|mapa estelar|mapa das estrelas|buraco negro|nebulosa/) && !has(/fundo de tela|papel de parede/)){ openHoloMap(); return; }
     let p = null;
@@ -2367,8 +2384,8 @@ const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
       },
       fundos(){
         const L = wallList(), cur = (window.AION_wall || {}).src;
-        return '<p>Os fundos que o AION criou ficam guardados aqui. Toque para aplicar na janela.</p><div class="wl-grid"><button type="button" class="wl" data-wall-space aria-pressed="' + !cur + '"><span class="wl-sp"></span><b>Espaço</b></button>'
-          + L.map((w, i) => '<button type="button" class="wl" data-wall="' + i + '" aria-pressed="' + (w.src === cur) + '"><img alt="" loading="lazy" src="' + esc(w.src) + '"><b>' + (w.video ? '▶ ' : w.op || (w.hf && !w.hfFail) ? '… ' : '') + esc(w.mood) + '</b><i data-wall-del="' + i + '" title="Apagar">×</i></button>').join('') + '</div>'
+        return '<p>Os fundos que o AION criou ficam guardados aqui (★ = favorito, não sai da lista). Toque para aplicar na janela; “Espaço” volta ao padrão.</p><div class="wl-grid"><button type="button" class="wl" data-wall-space aria-pressed="' + !cur + '"><span class="wl-sp"></span><b>Espaço</b></button>'
+          + L.map((w, i) => '<button type="button" class="wl" data-wall="' + i + '" aria-pressed="' + (w.src === cur) + '"><img alt="" loading="lazy" src="' + esc(w.src) + '"><b>' + (w.fav ? '★ ' : '') + (w.video ? '▶ ' : w.op || (w.hf && !w.hfFail) ? '… ' : '') + esc(w.mood) + '</b><i data-wall-del="' + i + '" title="Apagar">×</i></button>').join('') + '</div>'
           + (L.length ? '' : '<p class="note">Peça um fundo, por exemplo: “coloca um fundo de tela com mood de praia ao pôr do sol”.</p>');
       },
       hq(){
