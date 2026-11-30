@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AION 3D · prévia</title>
+<meta name="description" content="Prévia do AION modelado em 3D na nave, com as animações.">
+<style>
+:root{--cy:#43dcff;--ink:#e8f6ff;--dim:#8fb3c9;--line:rgba(67,220,255,.3)}
+html,body{margin:0;height:100%;background:#02060d;color:var(--ink);font:500 13px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+#room{position:fixed;inset:0;background:#02060d url(/media/obs-d-room.jpg) center/cover no-repeat}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.bar{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-width:calc(100vw - 24px);
+  padding:8px;border:1px solid var(--line);border-radius:14px;background:rgba(3,12,26,.72);backdrop-filter:blur(8px)}
+.bar button{border:1px solid var(--line);background:rgba(67,220,255,.06);color:var(--ink);border-radius:999px;padding:7px 12px;font:600 11px/1 system-ui;letter-spacing:.06em;cursor:pointer}
+.bar button[aria-pressed="true"]{background:var(--cy);color:#021018;border-color:var(--cy)}
+.bar button:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
+.top{position:fixed;left:16px;top:14px;font:700 12px/1 system-ui;letter-spacing:.24em;color:var(--cy);text-shadow:0 0 12px rgba(67,220,255,.6)}
+.top small{display:block;margin-top:6px;letter-spacing:.04em;font-weight:500;color:var(--dim)}
+</style>
+</head>
+<body>
+<div id="room" aria-hidden="true"></div>
+<canvas id="c" aria-label="AION em 3D"></canvas>
+<div class="top">AION 3D · PRÉVIA<small>Arraste para girar o AION · escolha uma animação</small></div>
+<nav class="bar" id="bar" aria-label="Animações"></nav>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="/aion3d.js"></script>
+<script>
+(function(){
+'use strict';
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({canvas, antialias: true, alpha: true});
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .92;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(36, 1, .05, 50);
+// luz: reflexos tirados da própria sala, luz principal de cima/frente, contraluz na cor do LED
+new THREE.TextureLoader().load('/media/obs-d-room.jpg', t => { t.mapping = THREE.EquirectangularReflectionMapping; t.encoding = THREE.sRGBEncoding;
+  const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromEquirectangular(t).texture; t.dispose(); pm.dispose(); });
+scene.add(new THREE.HemisphereLight(0x9fd8ff, 0x061224, .35));
+const key = new THREE.DirectionalLight(0xf4f8ff, 1.9); key.position.set(-1.8, 2.6, 2.0); key.castShadow = true;
+key.shadow.mapSize.set(1024, 1024); Object.assign(key.shadow.camera, {left: -1, right: 1, top: 1.6, bottom: -.2, near: .5, far: 8}); key.shadow.bias = -.0005; key.shadow.radius = 4; scene.add(key);
+const rim = new THREE.DirectionalLight(0x43dcff, 1.4); rim.position.set(1.5, 1.8, -2.5); scene.add(rim);
+const rim2 = new THREE.DirectionalLight(0x9a6bff, .6); rim2.position.set(-2, 1, -1.5); scene.add(rim2);
+// chão: só a sombra (a sala já tem o chão)
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.ShadowMaterial({opacity: .38})); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+const blob = new THREE.Mesh(new THREE.CircleGeometry(.32, 48), new THREE.MeshBasicMaterial({color: 0x000000, transparent: true, opacity: .35, depthWrite: false}));
+blob.rotation.x = -Math.PI / 2; blob.position.y = .002; blob.scale.set(1, .7, 1); scene.add(blob);
+
+let A = null; AION3D.load(THREE, '/media/aion.glb', {cor: '#43dcff'}).then(a => { A = a; scene.add(A.root); fit(); window.A = A; }).catch(e => console.error('AION 3D', e));
+
+// encaixa a câmera para o AION ficar no centro da plataforma da imagem da sala (x 960, y 870 em 1920x1080)
+let W = 0, H = 0;
+function fit(){
+  W = innerWidth; H = innerHeight; renderer.setSize(W, H, false); camera.aspect = W / H;
+  const s = Math.max(W / 1920, H / 1080), ox = (W - 1920 * s) / 2, oy = (H - 1080 * s) / 2;
+  const px = ox + 960 * s, py = oy + 878 * s, targetH = 560 * s;   // pés no centro da plataforma; altura do AION como no vídeo
+  camera.fov = 36; camera.updateProjectionMatrix();
+  const d = 1.15 / (2 * Math.tan(camera.fov * Math.PI / 360) * targetH / H);   // distância que dá essa altura na tela
+  camera.position.set(0, .95, d); camera.lookAt(0, .52, 0); camera.updateMatrixWorld();
+  // desloca o AION no chão para cair no ponto da plataforma
+  const ndc = new THREE.Vector3(px / W * 2 - 1, -(py / H * 2 - 1), .5).unproject(camera), dir = ndc.sub(camera.position).normalize();
+  const k = -camera.position.y / dir.y, hit = camera.position.clone().add(dir.multiplyScalar(k));
+  if (A) A.root.position.set(hit.x, 0, hit.z); blob.position.set(hit.x, .002, hit.z); if (A) key.target = A.root;
+}
+addEventListener('resize', fit); fit();
+
+// girar arrastando
+let spin = 0, drag = null;
+canvas.addEventListener('pointerdown', e => { drag = e.clientX; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener('pointermove', e => { if (drag == null) return; spin += (e.clientX - drag) * .01; drag = e.clientX; });
+canvas.addEventListener('pointerup', () => { drag = null; });
+
+// botões: estados e gestos
+const bar = document.getElementById('bar');
+const BTN = [['idle', 'Parado'], ['listening', 'Ouvindo'], ['speaking', 'Falando'], ['thinking', 'Pensando'], ['holo', 'Mãos abertas'],
+  ['g:wave', 'Acenar'], ['g:point', 'Apontar'], ['g:cheer', 'Comemorar'], ['g:dance', 'Dançar'], ['look:-1', 'Olhar estúdio'], ['look:1', 'Olhar console'], ['cor', 'Trocar cor']];
+let state = 'idle', gesture = null, look = 0, ci = 0; const CORES = ['#43dcff', '#ffcf5a', '#ff4d6d', '#5dff9b', '#b58cff', '#ffffff'];
+bar.innerHTML = BTN.map(([k, t]) => '<button type="button" data-k="' + k + '" aria-pressed="' + (k === 'idle') + '">' + t + '</button>').join('');
+bar.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.k;
+  if (k.startsWith('g:')) gesture = k.slice(2) + ':' + Date.now();
+  else if (k.startsWith('look:')) look = look === +k.slice(5) ? 0 : +k.slice(5);
+  else if (k === 'cor'){ ci = (ci + 1) % CORES.length; if (A) A.setColor(CORES[ci]); rim.color.set(CORES[ci]); document.documentElement.style.setProperty('--cy', CORES[ci]); }
+  else { state = k; bar.querySelectorAll('button').forEach(x => { if (!/^(g:|look:|cor)/.test(x.dataset.k)) x.setAttribute('aria-pressed', String(x === b)); }); } });
+
+const clock = new THREE.Clock(); let gestKey = null;
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime;
+  const lv = state === 'speaking' ? Math.max(0, Math.sin(t * 13) * .5 + Math.sin(t * 7.3) * .35 + .15) : 0;   // fala de teste
+  const g = gesture ? gesture.split(':')[0] : null; if (gesture !== gestKey){ gestKey = gesture; }
+  if (A){ A.update(dt, {state, level: lv, gesture: gesture, look}); A.root.rotation.y += (spin - A.root.rotation.y) * .15; }
+  renderer.render(scene, camera);
+});
+})();
+</script>
+</body>
+</html>
