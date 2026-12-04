@@ -11,6 +11,8 @@
 <link rel="apple-touch-icon" href="/icons/icon-180.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="AION">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="AION">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -822,6 +824,21 @@ body.talk-on .talk input::placeholder{color:color-mix(in srgb,var(--dim) 70%,tra
 
 /* notícia sendo narrada */
 .holo .news li.hl{background:color-mix(in srgb,var(--cy) 14%,transparent);border-radius:12px;box-shadow:inset 3px 0 0 var(--cy);transition:background .3s}
+
+/* modo carro: só o AION, um botão enorme e o estado; nada de painéis */
+.carui{position:fixed;z-index:31;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom));display:grid;justify-items:center;gap:12px;pointer-events:none}
+.carui>*{pointer-events:auto}
+.car-tag{margin:0;font:700 11px/1 var(--fd,system-ui);letter-spacing:.32em;color:var(--cy);text-shadow:0 0 10px var(--cy)}
+.car-big{width:min(88vw,420px);height:116px;border-radius:30px;border:2px solid var(--cy);background:rgba(4,14,32,.82);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:var(--ink);
+  display:grid;place-items:center;gap:6px;padding:14px;cursor:pointer;box-shadow:0 0 30px color-mix(in srgb,var(--cy) 35%,transparent)}
+.car-big canvas{width:72%;height:40px;display:block}
+.car-big b{font:700 20px/1.1 var(--fd,system-ui);letter-spacing:.02em}
+body.talk-on .car-big{background:rgba(255,77,109,.16);border-color:#ff4d6d;box-shadow:0 0 30px rgba(255,77,109,.35)}
+.car-exit{border:1px solid var(--line);background:rgba(4,12,28,.7);color:var(--dim);border-radius:999px;padding:10px 18px;font:600 13px/1 var(--fd,system-ui);min-height:44px}
+.cfg-tip{margin:4px 0 0;font-size:13px;line-height:1.45;color:var(--dim)}
+#carBtn[aria-pressed="true"]{background:var(--cy);color:#021018}
+body.car .rail,body.car #hots,body.car #hz,body.car .holo,body.car #card,body.car #vis,body.car #dest,body.car .talk,body.car .beam,body.car .cards,body.car .scen,body.car .modes,body.car #nav{display:none!important}
+body.car .caption{font-size:18px;margin-bottom:190px}
 </style>
 </head>
 <body>
@@ -875,6 +892,11 @@ body.talk-on .talk input::placeholder{color:color-mix(in srgb,var(--dim) 70%,tra
   <button type="button" class="tk-b tk-mic" id="tkMic" aria-label="Falar com o AION" title="Falar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11.5" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button>
   <button type="button" class="tk-b tk-stop" id="tkStop" aria-label="Encerrar a conversa" title="Encerrar"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="7" width="10" height="10" rx="2"/></svg><span>Encerrar</span></button>
 </form>
+<section class="carui" id="carUI" hidden aria-label="Modo carro">
+  <p class="car-tag">MODO CARRO</p>
+  <button type="button" class="car-big" id="carBig" aria-label="Falar com o AION"><canvas id="carWave" aria-hidden="true"></canvas><b id="carState">Diga “Ion” ou toque</b></button>
+  <button type="button" class="car-exit" id="carExit">Sair do modo carro</button>
+</section>
 <div id="hots"></div>
 <div id="hz" aria-hidden="false"></div>
 <canvas id="pwave" aria-hidden="true"></canvas>
@@ -892,6 +914,9 @@ body.talk-on .talk input::placeholder{color:color-mix(in srgb,var(--dim) 70%,tra
   <h2>Ajustes</h2>
   <label>Microfone<select class="sel" id="micSel"><option value="">Microfone padrão</option></select></label>
   <label>Voz do AION<select class="sel" id="vozSel"><option value="v1">AION</option><option value="eco">AION 2 (voz do navegador)</option><option value="texto">Só texto (balões na tela)</option></select></label>
+  <button class="btn" id="carBtn" type="button" aria-pressed="false">Modo carro</button>
+  <button class="btn ghost" id="instBtn" type="button">Instalar o AION no celular</button>
+  <p class="cfg-tip" id="instTip" hidden></p>
   <button class="btn ghost" id="pwBtn" type="button" hidden>Trocar senha</button>
   <button class="btn ghost" id="outBtn" type="button" hidden>Sair</button>
 </section>
@@ -1626,7 +1651,7 @@ const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
       }
       const [mem, , , brain] = await Promise.all([loadMemory(), listMics(), pollInbox(), loadBrain()]); const ctx0 = context(mem, brain);
       const opts = { agentId: j.agentId,
-        clientTools: { buscar_som: p => spliceSearch(String(p && p.pedido || '')), mudar_cor: p => { const id = corPorNome(String(p && p.cor || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()); if (!id) return 'cores: azul, vermelho, verde, amarelo, golden, roxo, lilás, branco'; setLuz(id); return 'luzes em ' + id; }, abrir_holograma: p => { if (p && p.destino){ viajarPara(p.destino); return 'nave partindo para ' + p.destino; } openNav(); return 'lista de destinos aberta'; }, fundo_janela: p => setWall(p && p.mood ? String(p.mood) : null), abrir_painel: p => { if (NARR.on) return 'o AION já está mostrando as notícias na tela, uma por vez'; const id = p && p.painel; const hp = PANEL_MAP[id]; if (hp && window.HOLO){ HOLO.show(hp[0], hp[1]); return 'painel aberto na tela'; } if (CARD[id]) stageAdd(() => show(id, true)); return 'painel na fila da tela'; }, mostrar_visual: p => { const q = Object.assign({}, p || {}); stageAdd(() => showVisual(q)); return 'holograma na fila da tela'; },
+        clientTools: { buscar_som: p => spliceSearch(String(p && p.pedido || '')), mudar_cor: p => { const id = corPorNome(String(p && p.cor || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()); if (!id) return 'cores: azul, vermelho, verde, amarelo, golden, roxo, lilás, branco'; setLuz(id); return 'luzes em ' + id; }, abrir_holograma: p => { if (p && p.destino){ viajarPara(p.destino); return 'nave partindo para ' + p.destino; } openNav(); return 'lista de destinos aberta'; }, fundo_janela: p => setWall(p && p.mood ? String(p.mood) : null), abrir_painel: p => { if (window.AION_carro && AION_carro()) return 'modo carro: nada de painéis, responda só por voz e curto'; if (NARR.on) return 'o AION já está mostrando as notícias na tela, uma por vez'; const id = p && p.painel; const hp = PANEL_MAP[id]; if (hp && window.HOLO){ HOLO.show(hp[0], hp[1]); return 'painel aberto na tela'; } if (CARD[id]) stageAdd(() => show(id, true)); return 'painel na fila da tela'; }, mostrar_visual: p => { const q = Object.assign({}, p || {}); stageAdd(() => showVisual(q)); return 'holograma na fila da tela'; },
           gerar_arquivo: p => { makeFile(p || {}); return 'Gerando. O arquivo aparece no holograma com o botão de baixar; você será avisado quando ficar pronto ou se falhar.'; },
           receber_arquivo: () => { askFile(); return 'Holograma de envio aberto: ele pode escolher o arquivo ou arrastar para a tela.'; } },
         onDisconnect: () => { if (!conv) return; if (!useRes && !heardAgent && Date.now() - convStart < 9000) return toReserve('não abriu'); talkIdle(); cap.textContent = 'Conversa encerrada.'; },
@@ -1656,7 +1681,7 @@ const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (!eco){ try { c.setMicMuted(false); } catch(e){} }
       if (stopWant){ stopWant = false; conv = c; endTalk(); return 'ok'; }
       conv = c; convTurns = []; convStart = Date.now(); inPeak = 0; S.listening = true; lastMem = mem || []; applyVol(); cap.textContent = 'Pode falar, estou ouvindo.'; lastAct = Date.now(); wakeStop();
-      try { c.sendContextualUpdate(ctx0); } catch(e){}
+      try { c.sendContextualUpdate(ctx0); if (window.AION_carro && AION_carro()) c.sendContextualUpdate(CAR_CTX); } catch(e){}
       if (pendingFile){ const pf = pendingFile; pendingFile = ''; setTimeout(() => { try { c.sendUserMessage(pf); } catch(e){} }, 600); }
       clearTimeout(hintT);
       if (!useRes) setTimeout(() => { if (conv === c && !heardAgent) toReserve('sem resposta'); }, 11000);
@@ -1720,7 +1745,7 @@ const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (!window.HOLO) return false;
     for (let k = 0; k < 25 && !D; k++) await new Promise(r => setTimeout(r, 200));
     if (!D) return false;
-    const TABS = only ? [only] : ['ai', 'mkt', 'sep'], NOME = {ai: 'inteligência artificial', mkt: 'marketing', sep: 'Palmeiras'}, per = only ? 4 : 2;
+    const TABS = only ? [only] : ['ai', 'mkt', 'sep'], NOME = {ai: 'inteligência artificial', mkt: 'marketing', sep: 'Palmeiras'}, per = carro ? 1 : only ? 4 : 2;
     const items = [];
     TABS.forEach(tb => { const L = (D[tb] || []); const pt = L.map((n, i) => ({n, i})).filter(x => x.n.lang !== 'en'); (pt.length ? pt : L.map((n, i) => ({n, i}))).slice(0, per).forEach((x, j) => items.push({tab: tb, idx: x.i, n: x.n, first: j === 0})); });
     if (!items.length){ HOLO.show('news', TABS[0]); return true; }
@@ -1752,6 +1777,42 @@ const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
     return true;
   }
   window.AION_news = narrateNews;
+  /* ----- modo carro: mãos livres, respostas curtas, sem painéis, tela acesa, botão enorme ----- */
+  const CAR_CTX = 'O Lowis está dirigindo (modo carro). Responda curto, no máximo duas frases, sem listas e sem pedir para ele olhar a tela. Não abra painéis nem imagens. Se ele pedir notícias, o app narra; você só lê o que receber.';
+  let carro = store.get('aion-carro') === '1', wakeLock = null;
+  async function lockScreen(on){ try { if (on && 'wakeLock' in navigator && !wakeLock){ wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } else if (!on && wakeLock){ await wakeLock.release(); wakeLock = null; } } catch(e){} }
+  function setCarro(on, fala){
+    carro = !!on; store.set('aion-carro', carro ? '1' : ''); document.body.classList.toggle('car', carro); $('carUI').hidden = !carro;
+    $('carBtn').setAttribute('aria-pressed', String(carro)); $('carBtn').textContent = carro ? 'Modo carro ligado' : 'Modo carro';
+    lockScreen(carro); if (carro){ if (window.HOLO) try { HOLO.close(); } catch(e){} closeNav(); }
+    if (conv){ try { conv.sendContextualUpdate(carro ? CAR_CTX : 'O Lowis saiu do modo carro: pode voltar a responder normalmente e abrir painéis.'); } catch(e){} }
+    if (fala) cap.textContent = carro ? 'Modo carro ligado. É só dizer “Ion” quando quiser.' : 'Modo carro desligado.';
+    if (!conv) wakeStart();
+  }
+  window.AION_carro = () => carro;
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && carro) lockScreen(true); });
+  $('carBtn').addEventListener('click', () => setCarro(!carro, true));
+  $('carExit').addEventListener('click', () => setCarro(false, true));
+  $('carBig').addEventListener('click', () => { if (conv || convBusy) $('tkStop').click(); else $('tkMic').click(); });
+  (function carTick(){ if (carro){ const [st] = conv || convBusy ? micState() : ['Diga “Ion” ou toque']; const el = $('carState'); const lbl = conv || convBusy ? st + ' · toque para encerrar' : st; if (el.textContent !== lbl) el.textContent = lbl; drawWave($('carWave'), false); } requestAnimationFrame(carTick); })();
+  /* ----- instalar como app ----- */
+  let instEv = null;
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); instEv = e; });
+  addEventListener('appinstalled', () => { $('instBtn').hidden = true; cap.textContent = 'AION instalado. Abra pelo ícone na tela inicial.'; });
+  if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) $('instBtn').hidden = true;
+  $('instBtn').addEventListener('click', async () => {
+    const tip = $('instTip');
+    if (instEv){ instEv.prompt(); const r = await instEv.userChoice.catch(() => null); instEv = null; if (r && r.outcome === 'accepted') return; }
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+    tip.hidden = false; tip.textContent = ios ? 'No Safari: toque em Compartilhar (o quadrado com a seta) e depois em “Adicionar à Tela de Início”.' : 'No Chrome: toque no menu ⋮ e depois em “Instalar app” ou “Adicionar à tela inicial”.';
+  });
+  if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+  // atalhos do ícone: /?modo=carro e /?pedir=noticias
+  { const qs = new URLSearchParams(location.search);
+    if (qs.get('modo') === 'carro') carro = true;
+    if (qs.get('pedir') === 'noticias') setTimeout(() => narrateNews(null), 3500);
+    if (qs.has('modo') || qs.has('pedir')) history.replaceState(null, '', location.pathname);
+    setTimeout(() => setCarro(carro, false), 0); }
   // o agente lê um trecho: espera ele começar a falar e terminar (com folga para pausas entre frases)
   function agentSay(text, id){
     return new Promise(res => {
@@ -2408,6 +2469,9 @@ const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
   function heardPanel(txt){
     if (!window.HOLO) return;
     const t = String(txt).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), has = re => re.test(t);
+    if (has(/(sai|sair|desliga|desligar|desativa|encerra)[a-z]* (do |o )?modo (carro|direcao|dirigindo)/)){ setCarro(false, true); return; }
+    if (has(/modo (carro|direcao|dirigindo)|(estou|to|tô) dirigindo|entrei no carro/)){ setCarro(true, true); return; }
+    if (window.AION_carro && AION_carro() && !has(/noticia|manchete|novidade|vamos para|me leve|me leva|viaja|cor|luz/)) return;   // no carro, nada de abrir painéis
     if (has(/(volta|voltar|tira|tirar|remove|remover|desliga).{0,30}(espaco|universo|fundo de tela|papel de parede|wallpaper)/)) { setWall(null); return; }
     { const dv = !has(/fundo de tela|papel de parede|wallpaper|cor|luz|painel/) && destinoFalado(t.replace(/[.!?]+$/, '')); if (dv){ viajarPara(dv); return; } }
     if (has(/fundo de tela|papel de parede|wallpaper|fundo da janela|na janela/) && has(/coloca|coloque|poe|ponha|cria|crie|gera|gere|muda|mude|troca|troque|quero|faz|faca/)){
