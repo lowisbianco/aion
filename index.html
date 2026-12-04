@@ -1872,6 +1872,7 @@ const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (conv){ try { conv.sendContextualUpdate('O Lowis abriu o mapa de viagem, para escolher um destino.'); } catch(e){} }
   }
   function closeNav(){ NAV.hidden = true; }
+  window.AION_openNav = openNav;
   $('navX').addEventListener('click', closeNav);
   navList.addEventListener('click', e => { const b = e.target.closest('[data-dest]'); if (!b) return; const d = navDados[+b.dataset.dest]; closeNav(); if (d && window.AION_travel) window.AION_travel(d); });
   addEventListener('keydown', e => { if (e.key === 'Escape' && !NAV.hidden) closeNav(); });
@@ -2574,7 +2575,8 @@ const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
     // zonas sobre as telas do cenário (posições vêm do enquadramento do vídeo)
     let lastZ = '';
     function layout(){
-      const Z = window.AION_zones && window.AION_zones(), key = JSON.stringify(Z);
+      // celular em pé: as telas da mesa e do console ficam fora do enquadramento; os painéis vêm pelos botões do lado
+      const tallV = innerWidth < innerHeight * .9, Z = !tallV && window.AION_zones && window.AION_zones(), key = JSON.stringify(Z);
       document.body.classList.toggle('nozones', !Z);
       if (key === lastZ) return; lastZ = key;
       if (!Z){ Object.values(zoneEls).forEach(z => z.hidden = true); return; }
@@ -2587,6 +2589,9 @@ const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
     }
     rail.innerHTML = RAIL.map(([id, icon]) => '<button type="button" data-id="' + id + '" aria-label="' + DEF[id].t + '">' + ic(icon) + '<i></i></button>').join('');
     rail.querySelectorAll('button').forEach(b => hover(b.dataset.id, b, 'side'));
+    // viagem: no celular em pé o globo do console fica fora da tela; um botão no fim da barra abre a lista de destinos
+    rail.insertAdjacentHTML('beforeend', '<button type="button" class="rail-trip" aria-label="Viagem: escolher destino da nave"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><ellipse cx="12" cy="12" rx="10" ry="3.6" transform="rotate(-20 12 12)"/></svg></button>');
+    rail.querySelector('.rail-trip').addEventListener('click', () => { if (window.AION_openNav) AION_openNav(); });
     addEventListener('resize', () => { lastZ = ''; layout(); if (cur) position(); });
     setInterval(layout, 1200); layout();
     function badges(){
@@ -3785,7 +3790,8 @@ const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const url = (sc, s) => '/media/' + sc + '-' + f + (s ? '-' + s : '') + (kmode ? '-k' : '') + (s ? '.mp4' : '.jpg');
   function on(){ return !!have; }
   function setup(){
-    f = narrow() ? 'p' : 'd'; fm = FMT[f]; const sc = S.scene, k = sc + '-' + f; if (k === key) return; key = k;
+    // celular em pé: usa a mesma nave nova (sala sem o AION + AION 3D), enquadrada na plataforma; o formato vertical antigo só fica de reserva
+    f = narrow() && !(window.AION_3dWant && MEDIA[S.scene] && (MEDIA[S.scene].room || []).includes('d')) ? 'p' : 'd'; fm = FMT[f]; const sc = S.scene, k = sc + '-' + f; if (k === key) return; key = k;
     const m = MEDIA[sc] && MEDIA[sc][f]; have = m ? {list: m} : null; body.classList.toggle('vid', on());
     // a vista da janela agora é o espaço em 3D atrás do vidro recortado (motor 3D); a camada 2D antiga fica desligada
     space.classList.remove('on'); leds.classList.toggle('on', on());
@@ -3858,7 +3864,10 @@ const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // onde o AION está na tela (para os hologramas abrirem ao lado direito dele)
   // mapa da sala (px da imagem 1920x1080) para a tela e de volta: usado pelo AION 3D para andar pelo chão
   window.AION_room = {toScreen: (px, py) => { const [x, y, k] = toScreen(px / fm.w, py / fm.h); return [x, y, k]; }, toRoom: (sx, sy) => { const r = frame(); return [(sx - r.ox) / r.k, (sy - r.oy) / r.k]; }, fmt: () => f};
-  window.AION_bot = () => { if (!on()) return null; const [x, y, k] = toScreen(fm.bot[0], fm.bot[1]); return {x, y, hw: fm.w * k * fm.bw, hh: fm.h * k * fm.bh}; };
+  window.AION_bot = () => { if (!on()) return null; const [x, y, k] = toScreen(fm.bot[0], fm.bot[1]); let hw = fm.w * k * fm.bw, hh = fm.h * k * fm.bh;
+    // celular em pé com a nave nova: AION um pouco menor, com os pés no mesmo lugar, para aparecer a janela e o espaço
+    if (f === 'd' && innerWidth < innerHeight * .9){ const s = Math.min(1, innerHeight * .22 / hh); return {x, y: y + hh * (1 - s), hw: hw * s, hh: hh * s}; }
+    return {x, y, hw, hh}; };
   function hots(){
     layout();
     const blocked = body.classList.contains('imm') || body.classList.contains('focus') || body.classList.contains('vis-side');
@@ -4121,7 +4130,8 @@ const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
     // para onde ir: painel do estúdio -> mesa; notícias/avisos -> console; conversa ou nada aberto -> plataforma; às vezes, a janela
     const now = performance.now(), zone = document.querySelector('.hz.on'), zid = zone ? zone.dataset.id : '';
     const talking = typeof S !== 'undefined' && (S.speaking || S.listening || S.thinking);
-    let want = /^(ia|hq|mix|splice)$/.test(zid) ? 'studio' : /^(news|alerts)$/.test(zid) ? 'console' : 'home';
+    const tall = innerWidth < innerHeight * .9;   // celular em pé: a mesa e o console ficam fora do enquadramento, então ele não sai da plataforma
+    let want = tall ? 'home' : /^(ia|hq|mix|splice)$/.test(zid) ? 'studio' : /^(news|alerts)$/.test(zid) ? 'console' : 'home';
     if (want === 'home' && !talking && WALK.at === 'home' && now - WALK.since > WANDER){ want = 'window'; }
     if (want === 'home' && WALK.to === 'window' && now - WALK.since < 9000 && !talking) want = 'window';
     if (want !== WALK.want){ WALK.want = want; WALK.wantT = now; }
