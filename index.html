@@ -1560,8 +1560,8 @@ const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
     sbI = setInterval(() => { pEl.textContent += words.slice(k, k + 2).join(''); k += 2; if (k >= words.length){ clearInterval(sbI); b.classList.remove('talk'); } }, 70);
     sbT = setTimeout(() => b.classList.remove('on'), Math.min(30000, 5000 + text.length * 60));
   }
-  function ecoSay(text){
-    if (window.AION_narr && AION_narr.on) return;
+  function ecoSay(text, narr){
+    if (window.AION_narr && AION_narr.on && !narr) return;
     const gen = sayGen;
     sayQ = sayQ.then(async () => {
       if (!conv || !conv.eco || gen !== sayGen) return;
@@ -1632,9 +1632,9 @@ const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
         onDisconnect: () => { if (!conv) return; if (!useRes && !heardAgent && Date.now() - convStart < 9000) return toReserve('não abriu'); talkIdle(); cap.textContent = 'Conversa encerrada.'; },
         onError: m => { if (!useRes) return toReserve(String(m).slice(0, 60)); cap.textContent = 'Problema na conversa: ' + String(m).slice(0, 140); },
         onModeChange: m => { S.speaking = m.mode === 'speaking'; S.listening = !S.speaking; if (S.speaking) S.thinking = false; },
-        onMessage: m => { const t = String(m.message || '').replace(/\[[^\]]*\]/g, '').trim(), me = m.role === 'user' || m.source === 'user'; if (!t) return; tailAdd(me, t); if (me) heardPanel(t); if (me){ S.thinking = true; } else heardAgent = true; } };
+        onMessage: m => { const raw = String(m.message || ''), me = m.role === 'user' || m.source === 'user'; if (me && /^\s*\[NARRAR\]/.test(raw)) return; const t = raw.replace(/\[[^\]]*\]/g, '').trim(); if (!t) return; if (me && NARR.on){ NARR.cancel = true; } tailAdd(me, t); if (me) heardPanel(t); if (me){ S.thinking = true; } else heardAgent = true; } };
       if (eco){ opts.textOnly = true; delete opts.onModeChange;
-        opts.onMessage = m => { const me = m.role === 'user' || m.source === 'user', t = String(m.message || '').replace(/\[[^\]]*\]/g, '').replace(/[*_#`]/g, '').trim(); if (!t) return; tailAdd(me, t); if (me) heardPanel(t); if (!me){ heardAgent = true; ecoSay(t); } }; }
+        opts.onMessage = m => { const me = m.role === 'user' || m.source === 'user', t = String(m.message || '').replace(/\[[^\]]*\]/g, '').replace(/[*_#`]/g, '').trim(); if (!t) return; if (me && NARR.on) NARR.cancel = true; tailAdd(me, t); if (me) heardPanel(t); if (!me){ heardAgent = true; ecoSay(t); } }; }
       else { opts.connectionType = 'websocket'; if (!TOUCH && store.get('aion-mic')) opts.inputDeviceId = store.get('aion-mic'); }
       // abertura sempre diferente: sorteia entre muitas, de acordo com a hora, sem repetir as últimas
       { const h = new Date().getHours(), per = h < 5 ? 'madrugada' : h < 12 ? 'manha' : h < 18 ? 'tarde' : 'noite';
@@ -1679,7 +1679,7 @@ const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
       return 'fail';
     } finally { convBusy = false; }
   }
-  mic.addEventListener('click', () => { if (!conv && TTS.ok){ try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch(e){} }   // destrava a voz do navegador no iPhone
+  mic.addEventListener('click', () => { if (!conv && TTS.ok && modo !== 'davi'){ try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch(e){} }   // destrava a voz do navegador no iPhone
     if (conv && conv.eco && S.speaking) ecoInterrupt(); else if (conv) { endTalk(); cap.textContent = 'Conversa encerrada.'; } else startTalk(); });
   /* ----- espera: o AION fica calado até ouvir o nome dele ("AION"/"Ion") ou até o botão do microfone ----- */
   var lastAct = Date.now(), wk = null, wkOn = false, wkWant = true, wkErr = 0;
@@ -1725,8 +1725,16 @@ const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
     TABS.forEach(tb => { const L = (D[tb] || []); const pt = L.map((n, i) => ({n, i})).filter(x => x.n.lang !== 'en'); (pt.length ? pt : L.map((n, i) => ({n, i}))).slice(0, per).forEach((x, j) => items.push({tab: tb, idx: x.i, n: x.n, first: j === 0})); });
     if (!items.length){ HOLO.show('news', TABS[0]); return true; }
     stopAll(); const id = run; NARR.on = true; stageClear();
-    if (conv && !conv.eco){ try { conv.setVolume({volume: 0}); conv.setMicMuted(true); } catch(e){} try { conv.sendContextualUpdate('O AION está narrando as notícias pela tela agora, uma por vez. Não fale nem abra painéis até ele terminar.'); } catch(e){} }
-    const say = async t => { if (modo === 'texto'){ sayBubble(t); return wait(1800 + t.length * 55, id); } return speak(t, id); };
+    NARR.cancel = false;
+    const viaAgente = () => !!(conv && !conv.eco);
+    if (viaAgente()){ try { conv.sendContextualUpdate('Modo narração de notícias: o app vai te mandar mensagens que começam com [NARRAR]. Para cada uma, leia em voz alta somente o texto entre aspas, natural e sem acrescentar nada, sem perguntas e sem abrir painéis. Se o Lowis falar no meio, pare de narrar e responda a ele.'); } catch(e){} }
+    const say = async t => {
+      if (NARR.cancel || id !== run) return false;
+      if (modo === 'texto'){ sayBubble(t); return wait(1800 + t.length * 55, id); }
+      if (viaAgente()) return agentSay(t, id);
+      if (conv && conv.eco){ await ecoSayNow(t, id); return id === run && !NARR.cancel; }   // AION 2: mesma voz e mesmo canal da conversa
+      return speak(t, id);
+    };
     try {
       for (let k = 0; k < items.length; k++){
         const it = items[k], n = it.n;
@@ -1735,14 +1743,32 @@ const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
         const txt = (it.first ? (k === 0 ? 'Começando por ' : 'Agora, ') + NOME[it.tab] + '. ' : 'Também: ') + n.title + (n.source ? ', segundo ' + n.source + '.' : '.') + (sum && sum !== n.title ? ' ' + sum : '');
         cap.textContent = n.title;
         if (!await say(txt)) break;
+        if (NARR.cancel) break;
         if (!await wait(500, id)) break;
         if (k < items.length - 1 && items[k + 1].tab !== it.tab){ HOLO.close(); if (!await wait(350, id)) break; }
       }
-      if (id === run){ await say('Essas são as principais de hoje. Quer que eu aprofunde alguma?'); HOLO.close(); }
-    } finally { NARR.on = false; if (conv && !conv.eco){ applyVol(); try { conv.setMicMuted(false); } catch(e){} } }
+      if (id === run && !NARR.cancel){ await say('Essas são as principais de hoje. Quer que eu aprofunde alguma?'); HOLO.close(); }
+    } finally { NARR.on = false; if (viaAgente()){ try { conv.sendContextualUpdate('Fim do modo narração. Volte a conversar normalmente.'); } catch(e){} } }
     return true;
   }
   window.AION_news = narrateNews;
+  // o agente lê um trecho: espera ele começar a falar e terminar (com folga para pausas entre frases)
+  function agentSay(text, id){
+    return new Promise(res => {
+      if (!conv){ res(false); return; }
+      const t0 = Date.now(), maxStart = 14000, maxAll = 20000 + text.length * 110; let started = false, quietAt = 0;
+      try { S.thinking = true; conv.sendUserMessage('[NARRAR] "' + text.replace(/"/g, "'") + '"'); } catch(e){ res(false); return; }
+      const tick = setInterval(() => {
+        const now = Date.now(), gone = !conv || id !== run || NARR.cancel;
+        if (S.speaking){ started = true; quietAt = 0; }
+        else if (started){ if (!quietAt) quietAt = now; }
+        if (gone || (started && quietAt && now - quietAt > 900) || (!started && now - t0 > maxStart) || now - t0 > maxAll){ clearInterval(tick); res(!gone); }
+      }, 120);
+    });
+  }
+  // AION 2 (voz do navegador): fala na mesma fila da conversa e espera terminar
+  function ecoSayNow(text, id){ return new Promise(res => { ecoSay(text, true); const t0 = Date.now(); let started = false;
+    const tick = setInterval(() => { if (S.speaking) started = true; if (id !== run || NARR.cancel || (started && !S.speaking) || Date.now() - t0 > 15000 + text.length * 120){ clearInterval(tick); res(); } }, 120); }); }
   /* ----- celular: um pop-up de cada vez e toque fora fecha (painel holográfico, cartão, imagem e chegada da viagem) ----- */
   const OV_SEL = '.holo,#card,#vis,#dest,.talk,.rail,.hz,.top,.brand,#cfg,#nav,#holoMap,.gate,button,a,input,select,textarea';
   function closeOthers(keep){
@@ -1768,7 +1794,7 @@ const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
     heardPanel(t);
     if (conv){ try { S.thinking = true; conv.sendUserMessage(t); } catch(err){ cap.textContent = 'Não consegui enviar: ' + String(err.message || err).slice(0, 100); } }
     else { pendingFile = t; startTalk(); } });
-  $('tkMic').addEventListener('click', () => { if (conv || convBusy) return; if (TTS.ok){ try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch(e){} } startTalk(); });
+  $('tkMic').addEventListener('click', () => { if (conv || convBusy) return; if (TTS.ok && modo !== 'davi'){ try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch(e){} } startTalk(); });
   $('tkStop').addEventListener('click', () => { stopAll(); if (conv){ if (conv.eco && S.speaking) try { ecoInterrupt(); } catch(e){} endTalk(); } else if (convBusy) stopWant = true; S.speaking = S.listening = S.thinking = false; cap.textContent = 'Conversa encerrada.'; });
   addEventListener('keydown', e => { if (e.key === 'Escape' && (conv || convBusy) && !document.body.classList.contains('hm-on')) $('tkStop').click(); });
   (function tk(){ const on = !!(conv || convBusy); document.body.classList.toggle('talk-on', on);
