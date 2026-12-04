@@ -883,7 +883,7 @@ body.talk-on .talk input::placeholder{color:color-mix(in srgb,var(--dim) 70%,tra
 <nav class="rail" id="rail" aria-label="Painéis"></nav>
 <aside class="dest" id="dest" hidden aria-live="polite"></aside>
 <form class="chat glass" id="chat" autocomplete="off"><div class="chat-log" id="chatLog" aria-live="polite"></div><div class="chat-row"><input id="chatIn" type="text" placeholder="Escreva para o AION…" aria-label="Mensagem para o AION" maxlength="2000"><button type="submit" id="chatGo" aria-label="Enviar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg></button></div></form>
-<section class="nav glass" id="nav" hidden aria-label="Viagem pela galáxia"><header><h3>Viagem</h3><button class="x" id="navX" type="button" aria-label="Fechar">×</button></header><button type="button" class="btn nav-holo" id="navHolo">Abrir holograma da galáxia</button><p class="nav-note">Escolha um destino. A nave entra num buraco de minhoca atrás de você e chega ao sistema escolhido.</p><ol class="nav-list" id="navList"><li class="nav-wait">Buscando destinos…</li></ol><p class="nav-src" id="navSrc"></p></section>
+<section class="nav glass" id="nav" hidden aria-label="Viagem pela galáxia"><header><h3>Viagem</h3><button class="x" id="navX" type="button" aria-label="Fechar">×</button></header><p class="nav-note">Escolha um destino. A nave entra num buraco de minhoca atrás de você e chega ao sistema escolhido.</p><ol class="nav-list" id="navList"><li class="nav-wait">Buscando destinos…</li></ol><p class="nav-src" id="navSrc"></p></section>
 <div class="fblock glass" id="focus" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg><span><small>Bloco de foco</small><b id="focusT">25:00</b></span><button type="button" id="focusPause">Pausar</button><button type="button" id="focusEnd">Encerrar</button></div>
 <button class="edge l" id="edgeL" type="button" aria-label="Cenários e iluminação"></button>
 <button class="imm-back glass" id="immBack" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg>Sair do imersivo</button>
@@ -1626,7 +1626,7 @@ const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
       }
       const [mem, , , brain] = await Promise.all([loadMemory(), listMics(), pollInbox(), loadBrain()]); const ctx0 = context(mem, brain);
       const opts = { agentId: j.agentId,
-        clientTools: { buscar_som: p => spliceSearch(String(p && p.pedido || '')), mudar_cor: p => { const id = corPorNome(String(p && p.cor || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()); if (!id) return 'cores: azul, vermelho, verde, amarelo, golden, roxo, lilás, branco'; setLuz(id); return 'luzes em ' + id; }, abrir_holograma: p => { openHoloMap(p && p.destino); return 'holograma da Via Láctea aberto'; }, fundo_janela: p => setWall(p && p.mood ? String(p.mood) : null), abrir_painel: p => { if (NARR.on) return 'o AION já está mostrando as notícias na tela, uma por vez'; const id = p && p.painel; const hp = PANEL_MAP[id]; if (hp && window.HOLO){ HOLO.show(hp[0], hp[1]); return 'painel aberto na tela'; } if (CARD[id]) stageAdd(() => show(id, true)); return 'painel na fila da tela'; }, mostrar_visual: p => { const q = Object.assign({}, p || {}); stageAdd(() => showVisual(q)); return 'holograma na fila da tela'; },
+        clientTools: { buscar_som: p => spliceSearch(String(p && p.pedido || '')), mudar_cor: p => { const id = corPorNome(String(p && p.cor || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()); if (!id) return 'cores: azul, vermelho, verde, amarelo, golden, roxo, lilás, branco'; setLuz(id); return 'luzes em ' + id; }, abrir_holograma: p => { if (p && p.destino){ viajarPara(p.destino); return 'nave partindo para ' + p.destino; } openNav(); return 'lista de destinos aberta'; }, fundo_janela: p => setWall(p && p.mood ? String(p.mood) : null), abrir_painel: p => { if (NARR.on) return 'o AION já está mostrando as notícias na tela, uma por vez'; const id = p && p.painel; const hp = PANEL_MAP[id]; if (hp && window.HOLO){ HOLO.show(hp[0], hp[1]); return 'painel aberto na tela'; } if (CARD[id]) stageAdd(() => show(id, true)); return 'painel na fila da tela'; }, mostrar_visual: p => { const q = Object.assign({}, p || {}); stageAdd(() => showVisual(q)); return 'holograma na fila da tela'; },
           gerar_arquivo: p => { makeFile(p || {}); return 'Gerando. O arquivo aparece no holograma com o botão de baixar; você será avisado quando ficar pronto ou se falhar.'; },
           receber_arquivo: () => { askFile(); return 'Holograma de envio aberto: ele pode escolher o arquivo ou arrastar para a tela.'; } },
         onDisconnect: () => { if (!conv) return; if (!useRes && !heardAgent && Date.now() - convStart < 9000) return toReserve('não abriu'); talkIdle(); cap.textContent = 'Conversa encerrada.'; },
@@ -1846,7 +1846,7 @@ const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
   ];
   $('hots').innerHTML = HOTS.map(h => h.led ? '<button class="hot led" type="button" id="hot-' + h.id + '" data-hot="' + h.id + '" title="' + h.title + '" title="' + h.title + '" aria-label="' + h.title + ': ' + h.sub + '"><i></i><span></span></button>' : '<button class="hot" type="button" id="hot-' + h.id + '" data-hot="' + h.id + '"><i></i><span><b>' + h.title + '</b><small>' + h.sub + '</small></span></button>').join('');
   $('hots').addEventListener('click', e => { const b = e.target.closest('[data-hot]'); if (!b) return; const id = b.dataset.hot;
-    if (id === 'globe') openHoloMap(); else if (id === 'shelf') openSection('studio', true);
+    if (id === 'globe') openNav(); else if (id === 'shelf') openSection('studio', true);
     else focusStart(); });
 
   /* ----- viagem: o LED do globo abre os destinos; a nave atravessa um buraco de minhoca e chega ao sistema escolhido ----- */
@@ -1862,9 +1862,10 @@ const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
     return destinos;
   }
   function renderNav(){
-    const sol = SOLARES(); navDados = (sol.length ? sol : [SOL]).concat(destinos || []);
-    const item = (d, i) => '<li><button type="button" data-dest="' + i + '"><b>' + esc(d.nome) + '</b><span>' + (d.solar ? esc(d.sub) : d.casa ? 'nossa casa' : d.anosLuz.toLocaleString('pt-BR') + ' anos-luz · ' + (d.planetas || 0) + (d.planetas === 1 ? ' planeta' : ' planetas') + (d.estrela && d.estrela.temp ? ' · ' + starInfo(d.estrela.temp)[1].replace(/ \(.*\)/, '') : '')) + '</span></button></li>';
-    navList.innerHTML = navDados.map((d, i) => (i === 0 && d.solar ? '<li class="nav-h">Sistema Solar</li>' : '') + (i === sol.length && sol.length ? '<li class="nav-h">Outros sistemas na galáxia</li>' : '') + item(d, i)).join('') || '<li class="nav-wait">Nenhum destino agora.</li>';
+    const sol0 = SOLARES(), sol = sol0.length ? sol0 : [SOL]; navDados = sol.concat(CATALOGO, destinos || []);
+    const item = (d, i) => '<li><button type="button" data-dest="' + i + '"><b>' + esc(d.nome) + '</b><span>' + (d.solar ? esc(d.sub) : d.casa ? 'nossa casa' : d.cat ? d.anosLuz.toLocaleString('pt-BR') + ' anos-luz · ' + (d.neb ? 'nebulosa' : esc(d.estrela.tipo || 'estrela')) : d.anosLuz.toLocaleString('pt-BR') + ' anos-luz · ' + (d.planetas || 0) + (d.planetas === 1 ? ' planeta' : ' planetas') + (d.estrela && d.estrela.temp ? ' · ' + starInfo(d.estrela.temp)[1].replace(/ \(.*\)/, '') : '')) + '</span></button></li>';
+    const iC = sol.length, iE = sol.length + CATALOGO.length;
+    navList.innerHTML = navDados.map((d, i) => (i === 0 ? '<li class="nav-h">Sistema Solar</li>' : '') + (i === iC ? '<li class="nav-h">Estrelas e nebulosas</li>' : '') + (i === iE ? '<li class="nav-h">Sistemas com planetas (NASA)</li>' : '') + item(d, i)).join('') || '<li class="nav-wait">Nenhum destino agora.</li>';
   }
   function openNav(){
     NAV.hidden = false; renderNav(); loadDestinos().then(renderNav);
@@ -1872,7 +1873,6 @@ const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
   function closeNav(){ NAV.hidden = true; }
   $('navX').addEventListener('click', closeNav);
-  $('navHolo').addEventListener('click', () => { closeNav(); openHoloMap(); });
   navList.addEventListener('click', e => { const b = e.target.closest('[data-dest]'); if (!b) return; const d = navDados[+b.dataset.dest]; closeNav(); if (d && window.AION_travel) window.AION_travel(d); });
   addEventListener('keydown', e => { if (e.key === 'Escape' && !NAV.hidden) closeNav(); });
   /* ----- painel do destino: dados oficiais (NASA) ao chegar; antes da viagem, nada no topo ----- */
@@ -2308,54 +2308,30 @@ const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const PANEL_MAP = {splice: ['splice'], clima: ['clima'], velt: ['hq'], qg: ['hq'], ia: ['news', 'ai'], noticias: ['news', 'ai'], mkt: ['news', 'mkt'], sep: ['news', 'sep'], studio: ['mix', 'dicas'], mix: ['mix', 'dicas'], radar: ['ia', 'tools'], avisos: ['alerts', 'avisos']};
   // pedido falado que tem painel: abre na hora (antes e independente da resposta de voz)
   // holograma da Via Láctea (feito pelo Orbit): abre por cima da nave; "Viajar com a nave" leva a nave ao destino
-  // holograma da Via Láctea projetado na frente do AION, como se ele o manuseasse; escolher um destino leva a nave até lá
-  let hmLast = '', hmLastT = 0, hmRaf = 0;
-  function placeHoloMap(){
-    const ov = $('holoMap'); if (!ov || !ov.classList.contains('on')) { hmRaf = 0; return; }
-    const b = window.AION_bot && AION_bot(), W = innerWidth, H = innerHeight, narrow = W < 760;
-    // a mesa fica na altura do quadril, a galáxia flutua entre as mãos abertas; o rosto fica livre
-    let w = narrow ? Math.min(W - 12, 460) : Math.min(W * .5, Math.max(480, b ? b.hw * 5.2 : 600)), h = Math.min(H * (narrow ? .3 : .34), w * (narrow ? .5 : .42)), cx = W / 2, bot = H * .8;
-    if (b){ cx = b.x; bot = b.y + b.hh * (narrow ? .6 : .64); }
-    const L = Math.max(6, Math.min(W - w - 6, cx - w / 2)), T = Math.max(64, Math.min(H - h - 6, bot - h));
-    if (!ov.classList.contains('full')) ov.style.cssText = 'left:' + L.toFixed(0) + 'px;top:' + T.toFixed(0) + 'px;width:' + w.toFixed(0) + 'px;height:' + h.toFixed(0) + 'px';
-    hmRaf = requestAnimationFrame(placeHoloMap);
+  // viagem por nome (voz ou texto): acha o destino na lista da nave e parte direto, sem abrir tela
+  const CATALOGO = [{"id":"sirius","nome":"Sírius","anosLuz":9,"estrela":{"temp":9940,"raio":1.71,"tipo":"A1V + anã branca"},"info":{"orig":"Do grego Seírios, “o abrasador”. A estrela mais brilhante do céu noturno.","txt":"Sistema duplo: Sírius A, branca-azulada, e Sírius B, uma anã branca do tamanho da Terra."},"cat":"estrela"},{"id":"alfacen","nome":"Alfa Centauri","anosLuz":4,"estrela":{"temp":5790,"raio":1.22,"tipo":"G2V + K1V"},"info":{"orig":"Rigil Kentaurus, do árabe Rijl al-Qinṭūris, “o pé do centauro”.","txt":"O sistema estelar mais próximo do Sol, com duas estrelas parecidas com ele e a pequena Proxima."},"cat":"estrela"},{"id":"proxima","nome":"Proxima Centauri","anosLuz":4,"estrela":{"temp":3042,"raio":0.154,"tipo":"Anã vermelha M5.5V"},"info":{"orig":"Do latim proxima, “a mais próxima”.","txt":"A estrela mais próxima do Sol. Tem pelo menos um planeta rochoso na zona habitável, Proxima b."},"cat":"estrela"},{"id":"vega","nome":"Vega","anosLuz":25,"estrela":{"temp":9600,"raio":2.36,"tipo":"A0V"},"info":{"orig":"Do árabe al-nasr al-wāqi‘, “a águia que mergulha”.","txt":"Foi a estrela polar há 14 mil anos e será de novo daqui a 12 mil."},"cat":"estrela"},{"id":"arcturus","nome":"Arcturus","anosLuz":37,"estrela":{"temp":4286,"raio":25.4,"tipo":"Gigante laranja K1.5III"},"info":{"orig":"Do grego Arktouros, “guardião da ursa”.","txt":"A estrela mais brilhante do hemisfério celeste norte."},"cat":"estrela"},{"id":"trappist","nome":"TRAPPIST-1","anosLuz":41,"estrela":{"temp":2566,"raio":0.12,"tipo":"Anã ultrafria M8V"},"info":{"orig":"Nome do telescópio belga TRAPPIST, que descobriu os planetas.","txt":"Sete planetas rochosos do tamanho da Terra; três na zona habitável."},"cat":"estrela"},{"id":"aldebaran","nome":"Aldebarã","anosLuz":65,"estrela":{"temp":3900,"raio":30,"tipo":"Gigante laranja K5III"},"info":{"orig":"Do árabe al-dabarān, “a seguidora” (segue as Plêiades).","txt":"O olho vermelho do Touro."},"cat":"estrela"},{"id":"canopus","nome":"Canopus","anosLuz":310,"estrela":{"temp":7350,"raio":30,"tipo":"Supergigante A9II"},"info":{"orig":"Do grego Kanobos, o piloto do navio de Menelau.","txt":"A segunda estrela mais brilhante do céu; usada por sondas para navegação."},"cat":"estrela"},{"id":"polaris","nome":"Polaris","anosLuz":433,"estrela":{"temp":6015,"raio":30,"tipo":"Supergigante F7Ib"},"info":{"orig":"Do latim stella polaris, “estrela do polo”.","txt":"A estrela do norte, quase alinhada com o eixo da Terra."},"cat":"estrela"},{"id":"betelgeuse","nome":"Betelgeuse","anosLuz":548,"estrela":{"temp":3600,"raio":30,"tipo":"Supergigante vermelha M1-2Ia"},"info":{"orig":"Do árabe yad al-jauzā’, “a mão de Órion”.","txt":"Se estivesse no lugar do Sol, engoliria até a órbita de Marte. Vai explodir como supernova."},"cat":"estrela"},{"id":"antares","nome":"Antares","anosLuz":550,"estrela":{"temp":3570,"raio":30,"tipo":"Supergigante vermelha M1.5Iab"},"info":{"orig":"Do grego Anti-Ares, “rival de Marte”, pela cor vermelha.","txt":"O coração do Escorpião."},"cat":"estrela"},{"id":"alnilam","nome":"Alnilam","anosLuz":1340,"estrela":{"temp":27000,"raio":30,"tipo":"Supergigante azul B0Ia"},"info":{"orig":"Do árabe an-niẓām, “o colar de pérolas”. A estrela do meio do Cinturão de Órion.","txt":"A mais luminosa das Três Marias, cerca de 400 mil vezes o brilho do Sol."},"cat":"estrela"},{"id":"rigel","nome":"Rigel","anosLuz":860,"estrela":{"temp":12100,"raio":30,"tipo":"Supergigante azul B8Ia"},"info":{"orig":"Do árabe rijl al-jabbār, “o pé do gigante”.","txt":"Cerca de 120 mil vezes mais luminosa que o Sol."},"cat":"estrela"},{"id":"deneb","nome":"Deneb","anosLuz":2600,"estrela":{"temp":8525,"raio":30,"tipo":"Supergigante branca A2Ia"},"info":{"orig":"Do árabe dhanab al-dajājah, “a cauda da galinha”.","txt":"Uma das estrelas mais luminosas conhecidas a olho nu."},"cat":"estrela"},{"id":"vycma","nome":"VY Canis Majoris","anosLuz":3900,"estrela":{"temp":3490,"raio":30,"tipo":"Hipergigante vermelha"},"info":{"orig":"Designação de estrela variável no Cão Maior.","txt":"Uma das maiores estrelas conhecidas, perdendo massa em nuvens gigantes."},"cat":"estrela"},{"id":"etacar","nome":"Eta Carinae","anosLuz":7500,"estrela":{"temp":36000,"raio":30,"tipo":"Variável luminosa azul"},"info":{"orig":"Letra grega eta da constelação da Quilha (Carina).","txt":"Sistema duplo instável que teve uma grande erupção em 1843; dentro da Nebulosa de Carina."},"cat":"estrela"},{"id":"orion","nome":"Nebulosa de Órion","anosLuz":1344,"neb":true,"estrela":{"temp":30000,"raio":8},"info":{"orig":"Catálogo de Messier nº 42; visível a olho nu na espada de Órion.","txt":"O berçário de estrelas de grande massa mais próximo da Terra.","img":"orion","cred":"Hubble · NASA, ESA, M. Robberto (STScI/ESA) e equipe Orion Treasury","tam":24},"cat":"nebulosa"},{"id":"cabeca","nome":"Cabeça de Cavalo","anosLuz":1375,"neb":true,"estrela":{"temp":30000,"raio":8},"info":{"orig":"Nuvem escura que lembra uma cabeça de cavalo, catalogada por E. E. Barnard.","txt":"Poeira fria recortada contra gás brilhante.","img":"cabeca","cred":"Hubble · NASA, ESA e Hubble Heritage Team (STScI/AURA)","tam":3.5},"cat":"nebulosa"},{"id":"anel","nome":"Nebulosa do Anel","anosLuz":2570,"neb":true,"estrela":{"temp":30000,"raio":8},"info":{"orig":"Catálogo de Messier nº 57, na constelação da Lira.","txt":"Os restos de uma estrela como o Sol que soltou suas camadas externas.","img":"anel","cred":"Hubble · NASA/ESA, via Wikimedia Commons","tam":1.3},"cat":"nebulosa"},{"id":"pilares","nome":"Pilares da Criação","anosLuz":5700,"neb":true,"estrela":{"temp":30000,"raio":8},"info":{"orig":"Na Nebulosa da Águia, Messier nº 16.","txt":"Colunas de gás e poeira onde estrelas novas estão nascendo.","img":"pilares","cred":"Hubble · NASA, ESA e Hubble Heritage Team (STScI/AURA)","tam":4},"cat":"nebulosa"},{"id":"caranguejo","nome":"Nebulosa do Caranguejo","anosLuz":6500,"neb":true,"estrela":{"temp":30000,"raio":8},"info":{"orig":"Messier nº 1; restos da supernova vista na China em 1054.","txt":"No centro gira um pulsar, uma estrela de nêutrons que dá 30 voltas por segundo.","img":"caranguejo","cred":"Hubble · NASA, ESA, J. Hester e A. Loll (Arizona State University)","tam":11},"cat":"nebulosa"},{"id":"carina","nome":"Nebulosa de Carina","anosLuz":8500,"neb":true,"estrela":{"temp":30000,"raio":8},"info":{"orig":"New General Catalogue nº 3372, na constelação da Quilha.","txt":"Uma das maiores nebulosas da galáxia, casa de Eta Carinae.","img":"carina","cred":"Imagem real de telescópio, via Wikimedia Commons (NGC 3372)","tam":230},"cat":"nebulosa"}];
+  const nrmD = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const ALIAS_D = [[/cabeca de cavalo|horsehead/, 'cabeca'], [/tres marias|cinturao/, 'alnilam'], [/orion/, 'orion'], [/sirio|sirius/, 'sirius'], [/alfa centaur/, 'alfacen'], [/estrela polar|polaris/, 'polaris'], [/aldebar/, 'aldebaran'], [/pilares|nebulosa da aguia/, 'pilares'], [/caranguejo/, 'caranguejo'], [/carina|quilha/, 'carina'], [/nebulosa do anel/, 'anel']];
+  async function acharDestino(q){
+    q = nrmD(q); if (!q) return null;
+    const sol = SOLARES(), byId = id => sol.find(d => d.solar === id);
+    if (/\b(terra|casa)\b/.test(q)) return byId('terra') || SOL;
+    if (/\bsol\b|sistema solar/.test(q)) return byId('sol') || SOL;
+    for (const d of sol){ const n = nrmD(d.nome); if (n && q.split(' ').includes(n)) return d; }
+    for (const [re, id] of ALIAS_D) if (re.test(q)) return CATALOGO.find(c => c.id === id);
+    for (const c of CATALOGO){ const n = nrmD(c.nome), w = n.split(' ')[0]; if (q.includes(n) || (w.length > 3 && q.split(' ').includes(w))) return c; }
+    const ex = await loadDestinos(); for (const d of ex || []){ const n = nrmD(d.nome); if (n && (q.includes(n) || n.includes(q))) return d; }
+    return null;
   }
-  function openHoloMap(dest){
-    const q = dest ? String(dest).trim().slice(0, 80) : '', k = q.toLowerCase();
-    if (q && k === hmLast && Date.now() - hmLastT < 6000) return;   // voz e cérebro pedindo o mesmo destino ao mesmo tempo
-    hmLast = k; hmLastT = Date.now();
-    let ov = $('holoMap');
-    if (!ov){ ov = document.createElement('div'); ov.id = 'holoMap'; ov.innerHTML = '<i class="hm-table" aria-hidden="true"></i><i class="hm-beam" aria-hidden="true"></i><div class="hm-float"><div class="hm-gal" aria-hidden="true"><img src="/media/holo/galaxia-topo.jpg" alt=""></div><iframe title="Holograma da Via Láctea"></iframe><i class="hm-scan" aria-hidden="true"></i></div><button type="button" class="hm-hit" aria-label="Abrir o mapa da galáxia em tela cheia"><span>Toque para abrir</span></button><button type="button" class="hm-x" aria-label="Fechar o holograma">×</button>'; document.body.appendChild(ov);
-      ov.querySelector('.hm-x').addEventListener('click', closeHoloMap); ov.querySelector('.hm-hit').addEventListener('click', () => holoFull(true)); }
-    const fr = ov.querySelector('iframe'), live = ov.classList.contains('on') && fr.src.includes('/holograma.html');
-    if (live && q) fr.contentWindow.postMessage({aion: 'ir', q}, location.origin);
-    else if (!live) fr.src = '/holograma.html' + (q ? '?ir=' + encodeURIComponent(q) : '');
-    if (!ov.classList.contains('on')){
-      const b = window.AION_bot && AION_bot(), cx = b ? b.x : innerWidth / 2, cy = b ? b.y : innerHeight / 2;
-      ov.classList.remove('full', 'solid', 'leaving'); ov.style.cssText = 'left:' + (cx - 90) + 'px;top:' + (cy - 60) + 'px;width:180px;height:120px';
-      void ov.offsetWidth; ov.classList.add('on'); document.body.classList.add('hm-on');
-      requestAnimationFrame(() => holoFull(true));
-    }
+  let lastTrip = '', lastTripT = 0;
+  async function viajarPara(q){
+    const k = nrmD(q); if (k && k === lastTrip && Date.now() - lastTripT < 6000) return true; lastTrip = k; lastTripT = Date.now();   // voz e cérebro pedindo o mesmo destino juntos
+    const d = await acharDestino(q);
+    if (!d){ cap.textContent = 'Não achei “' + String(q).slice(0, 40) + '” nos destinos. Abri a lista.'; openNav(); return false; }
+    closeNav(); cap.textContent = 'Rumo a ' + d.nome + '.';
+    if (window.AION_travel) AION_travel(d); return true;
   }
-  addEventListener('keydown', e => { if (!document.body.classList.contains('hm-on') || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
-    const k = e.key === 'Add' ? '+' : e.key === 'Subtract' ? '-' : e.key; if (!['+', '=', '-', '_', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(k)) return;
-    const fr = $('holoMap') && $('holoMap').querySelector('iframe'); if (fr && fr.contentWindow) fr.contentWindow.postMessage({aion: 'tecla', k}, location.origin);
-    e.preventDefault(); e.stopImmediatePropagation(); }, true);
-  function holoFull(on){
-    const ov = $('holoMap'); if (!ov || !ov.classList.contains('on')) return; clearTimeout(ov._t);
-    const fr = ov.querySelector('iframe'), tell = () => { try { fr.contentWindow.postMessage({aion: 'modo', full: on}, location.origin); } catch(e){} };
-    if (on){ if (ov.classList.contains('full')) return; ov.classList.add('full'); document.body.classList.add('hm-full'); tell();
-      ov._t = setTimeout(() => ov.classList.add('solid'), 650);
-      const hint = TOUCH ? 'Arraste para girar, abra dois dedos para aproximar e toque num nome para a nave ir até lá.' : 'Arraste ou use as setas para girar; rodinha ou + e − aproximam. Clique num nome para a nave ir até lá.';
-      cap.textContent = hint; setTimeout(() => { if (cap.textContent === hint) cap.textContent = ''; }, 7000); }
-    else { ov.classList.remove('solid'); document.body.classList.remove('hm-full'); tell(); ov._t = setTimeout(() => ov.classList.remove('full'), 60); }
-  }
-  function closeHoloMap(){ const ov = $('holoMap'); if (!ov) return; clearTimeout(ov._t); ov.classList.remove('on', 'solid', 'full', 'leaving'); document.body.classList.remove('hm-full'); document.body.classList.remove('hm-on'); setTimeout(() => { if (!ov.classList.contains('on')) ov.querySelector('iframe').src = 'about:blank'; }, 500); }
-  addEventListener('message', e => { if (e.origin !== location.origin || !e.data) return;
-    if (e.data.aion === 'holo-nao'){ cap.textContent = 'Não achei “' + String(e.data.q).slice(0, 40) + '” no mapa. Toque num nome no holograma.'; return; }
-    if (e.data.aion !== 'viajar') return; const ovv = $('holoMap'), wasFull = ovv && ovv.classList.contains('full');
-    if (wasFull){ ovv.classList.add('leaving'); holoFull(false); } setTimeout(closeHoloMap, wasFull ? 750 : 0);
-    const d = e.data.d; setTimeout(() => { if (window.AION_travel3d && AION_travel3d(d)) cap.textContent = 'Rumo a ' + d.nome + '.'; else cap.textContent = 'A nave já está em salto. Peça de novo em instantes.'; }, wasFull ? 1150 : 450); });
+  window.AION_viajar = viajarPara;
   // "vamos para Saturno", "me leve para Sírius", "partiu Betelgeuse", "viajar até a Nebulosa de Órion"
   const DEST_RE = /\b(nebulosa|estrela|planeta|exoplaneta|sistema|buraco negro|galaxia|via lactea|constelacao|sol|terra|lua|mercurio|venus|marte|jupiter|saturno|urano|netuno|sirius|sirio|alfa centaur|proxima|barnard|epsilon|procion|tau ceti|altair|vega|arcturus|trappist|aldebar|espiga|spica|canopus|polaris|polar|betelgeuse|antares|alnitak|alnilam|mintaka|tres marias|rigel|deneb|canis|scuti|eta carinae|orion|cabeca de cavalo|anel|pilares|aguia|caranguejo|carina|sagitario|cygnus|cisne|gaia|m87|kepler|gliese|toi|hd \d|wasp|51 peg)/;
   function destinoFalado(t){
@@ -2363,7 +2339,6 @@ const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (!m) return null; const d = m[1].replace(/[.!?,]+$/, '').replace(/\b(por favor|agora|ai|aion|ion)\b/g, '').trim();
     return d.length > 2 && DEST_RE.test(d) ? d : null;
   }
-  addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('hm-on')) closeHoloMap(); });
   const COR_VOZ = [[/golden|dourad|ouro/, 'golden'], [/vermelh/, 'vermelho'], [/verde/, 'verde'], [/amarel/, 'amarelo'], [/roxo|roxa/, 'roxo'], [/lilas/, 'lilas'], [/branc/, 'branco'], [/azul/, 'azul']];
   function corPorNome(t){ const f = COR_VOZ.find(([re]) => re.test(t)); return f ? f[1] : null; }
   // ----- sons do Splice: o AION entende o pedido (instrumento, tom, BPM, tipo), abre a busca no Splice na hora e pede ao Orbit a lista curada -----
@@ -2407,7 +2382,7 @@ const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (!window.HOLO) return;
     const t = String(txt).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), has = re => re.test(t);
     if (has(/(volta|voltar|tira|tirar|remove|remover|desliga).{0,30}(espaco|universo|fundo de tela|papel de parede|wallpaper)/)) { setWall(null); return; }
-    { const dv = !has(/fundo de tela|papel de parede|wallpaper|cor|luz|painel/) && destinoFalado(t.replace(/[.!?]+$/, '')); if (dv){ openHoloMap(dv); return; } }
+    { const dv = !has(/fundo de tela|papel de parede|wallpaper|cor|luz|painel/) && destinoFalado(t.replace(/[.!?]+$/, '')); if (dv){ viajarPara(dv); return; } }
     if (has(/fundo de tela|papel de parede|wallpaper|fundo da janela|na janela/) && has(/coloca|coloque|poe|ponha|cria|crie|gera|gere|muda|mude|troca|troque|quero|faz|faca/)){
       const raw = String(txt).replace(/[.!?]+$/, '');
       const m = raw.match(/(?:mood|clima|vibe|tema|estilo)\s+(?:de\s+|da\s+|do\s+)?(.+)$/i) || raw.match(/(?:remeta|lembre|transmita)\s+(?:a\s+|à\s+|o\s+|a\s+)?(.+)$/i) || raw.match(/(?:fundo de tela|papel de parede|wallpaper)\s+(?:de|com|do|da)\s+(.+)$/i);
@@ -2418,7 +2393,7 @@ const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
     // fundos guardados e holograma da galáxia
     if (has(/(ver|mostra|mostrar|abre|abrir|lista|meus|quais).{0,20}fundos|fundos (salvos|favoritos|guardados)/)){ HOLO.show('fundos'); return; }
     if (has(/splice|\bsamples?\b|\bloops?\b|one ?shot/) && (has(/splice/) || SOM_INST.some(([re]) => re.test(t)))){ spliceSearch(txt); return; }
-    if (has(/holograma|mapa (da|de) galaxia|via lactea|mapa estelar|mapa das estrelas|buraco negro|nebulosa/) && !has(/fundo de tela|papel de parede/)){ openHoloMap(); return; }
+    if (has(/holograma|mapa (da|de) galaxia|via lactea|mapa estelar|mapa das estrelas|buraco negro|nebulosa/) && !has(/fundo de tela|papel de parede/)){ openNav(); return; }
     let p = null;
     if (has(/\bavisos?\b|alertas?|notificac|tarefas?\b/)) p = ['alerts', 'avisos'];
     else if (has(/noticia|manchete|novidade/)){ const only = has(/palmeiras|verdao/) ? 'sep' : has(/marketing|\bmkt\b|nicho/) ? 'mkt' : has(/\b(ia|ias|inteligencia artificial)\b/) ? 'ai' : null; narrateNews(only); return; }
@@ -3370,6 +3345,56 @@ const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
     bodyAt(b, camera.position.x + ray.x * d, camera.position.y + ray.y * d, camera.position.z + ray.z * d);
   }
   window.AION_visit = t => { if (WIN.vis){ WIN.vis.t = t; return true; } return false; }; // usado nos testes para ver as fases
+  /* ---------- buraco de minhoca: túnel de nebulosa em shader (entrada com lente gravitacional, núcleo que se abre na saída) ---------- */
+  const WH = {mesh: null, u: null};
+  function whInit(){
+    const u = {uT: {value: 0}, uW: {value: 0}, uCore: {value: 0}, uRing: {value: 0}, uRingA: {value: 0}, uSpd: {value: 1}, uSize: {value: new THREE.Vector2(1, 1)}, uLed: {value: new THREE.Color(0x43dcff)}};
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({uniforms: u, transparent: true, depthTest: false, depthWrite: false,
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+      fragmentShader: `varying vec2 vUv; uniform float uT, uW, uCore, uRing, uRingA, uSpd; uniform vec2 uSize; uniform vec3 uLed;
+        float h3(vec3 p){ p = fract(p * .3183099 + vec3(.71, .113, .419)); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+        float n3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f);
+          return mix(mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y),
+                     mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
+        float fbm(vec3 p){ float s = 0., a = .5; for (int i = 0; i < 5; i++){ s += a * n3(p); p = p * 2.02 + vec3(17.1, 9.3, 4.7); a *= .5; } return s; }
+        void main(){
+          vec2 p = (vUv - .5) * uSize; float r = length(p), a = atan(p.y, p.x);
+          // túnel sem emendas: o ângulo vira um círculo (cos, sen) e a profundidade é o terceiro eixo do ruído
+          float z = .32 / (r + .035) + uT * uSpd, A = a + uT * .22 + .38 / (r + .08);
+          vec3 q = vec3(cos(A) * 1.7, sin(A) * 1.7, z * .55);
+          float cloud = fbm(q), fil = fbm(q * vec3(2., 2., 1.3) + 9.);
+          vec3 cold = mix(vec3(.10, .22, .55), uLed * .9, .45), warm = vec3(.95, .55, .32), vio = vec3(.42, .22, .78);
+          vec3 wall = mix(cold, vio, smoothstep(.35, .75, fil)) * smoothstep(.28, .85, cloud) * 1.35;
+          wall += warm * pow(smoothstep(.55, 1., cloud * fil * 1.6), 2.) * .55;
+          // poeira estelar suave correndo pelas paredes (pontos, não riscos)
+          vec3 sg = vec3(cos(A) * 26., sin(A) * 26., z * 5.); vec3 si = floor(sg); float st = h3(si); vec3 sf = fract(sg) - .5;
+          float star = smoothstep(.975, 1., st) * smoothstep(.32, .0, length(sf * vec3(1., 1., .5)));
+          float wallM = smoothstep(.0, .22, r) * (1. - smoothstep(.95, 1.6, r));
+          float core = exp(-r * r * (46. - uCore * 26.));
+          vec3 col = wall * wallM + vec3(.85, .93, 1.) * star * wallM * 1.6;
+          col += mix(vec3(.7, .85, 1.), vec3(1.), uCore) * core * (.38 + uCore * 1.05);
+          col *= 1. - smoothstep(.9, 1.7, r) * .65;                                    // vinheta nas bordas
+          float ring = exp(-pow((r - uRing) * 46., 2.)) * uRingA;                      // anel de Einstein na entrada
+          col += vec3(.7, .88, 1.) * ring * .8;
+          col = 1. - exp(-col * 1.25);                                                  // tom suave: nada estoura em branco chapado
+          float al = uW * clamp(.92 + core * .3, 0., 1.) + ring * .45 + uCore * core * .8;
+          gl_FragColor = vec4(col, clamp(al, 0., 1.));
+        }`}));
+    m.renderOrder = 999; m.frustumCulled = false; m.visible = false; scene.add(m); WH.mesh = m; WH.u = u;
+  }
+  function whFrame(t){   // t = segundos desde o início da dobra (a dobra inteira dura 4,8 s)
+    if (!WH.mesh) whInit(); const u = WH.u, m = WH.mesh;
+    const ss = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+    const inW = ss(.25, 1.25, t), outW = 1 - ss(3.35, 4.6, t);
+    u.uW.value = inW * outW; u.uT.value = t; u.uSpd.value = .6 + 2.4 * ss(.3, 2.2, t) * (1 - ss(3.2, 4.2, t));
+    u.uCore.value = ss(2.75, 3.15, t) * (1 - ss(3.2, 3.75, t));
+    u.uRing.value = .75 - .6 * ss(0, 1.1, t); u.uRingA.value = ss(0, .35, t) * (1 - ss(.7, 1.2, t));
+    const c = getComputedStyle(document.documentElement).getPropertyValue('--cy').trim(); if (c && c !== WH.c){ WH.c = c; try { u.uLed.value.set(c); } catch(e){} }
+    const vh = 2 * Math.tan(camera.fov * Math.PI / 360), d = 1;
+    m.position.copy(camera.position).add(new V3(0, 0, -d).applyQuaternion(camera.quaternion)); m.quaternion.copy(camera.quaternion);
+    const sx = vh * camera.aspect * 4.5, sy = vh * 4.5; m.scale.set(sx, sy, 1); u.uSize.value.set(sx / vh, sy / vh);
+    m.visible = u.uW.value > .002 || u.uRingA.value > .002 || u.uCore.value > .002;
+  }
   function winCam(){
     camera.fov = WIN.fov; camera.aspect = W / H;
     const [cx, cy] = winCenter(); camera.setViewOffset(W, H, W / 2 - cx, H / 2 - cy, W, H); camera.updateProjectionMatrix();
@@ -3580,10 +3605,10 @@ const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const bz = WIN.cur ? Math.abs(WIN.cur.position.z) : 300, near = Math.min(1, Math.max(0, (bz - 40) / 220));
     const cruise = WIN.v * (S.mode === 'foco' ? .6 : 1) * (.35 + .65 * near); let speed = cruise, fovT = 52, flash = 0;
     if (WIN.warp){
-      const t = (now - WIN.warp.t0) / 1000;
+      const t = window.AION_warpT != null ? AION_warpT : (now - WIN.warp.t0) / 1000;   // AION_warpT: só para conferir as fases do efeito
       const up = Math.min(1, t / 1.2), down = Math.max(0, Math.min(1, (t - 3.2) / 1.4));
-      speed = WIN.v * (1 + 260 * up * (1 - down)); fovT = 52 + 30 * up * (1 - down);
-      if (t > 2.9 && t < 3.6) flash = 1 - Math.abs(t - 3.25) / .35;
+      speed = WIN.v * (1 + 40 * up * (1 - down)); fovT = 52 + 14 * up * (1 - down);
+      if (t > 2.95 && t < 3.45) flash = (1 - Math.abs(t - 3.2) / .25) * .3;
       if (t > 3.2 && !WIN.warp.swapped){
         WIN.warp.swapped = true; const d = WIN.warp.d;
         if (d.solar) solarRoute(d.solar); else if (d.casa) solarRoute('sol'); else exoRoute(d);
@@ -3593,6 +3618,7 @@ const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
     }
     WIN.fov += (fovT - WIN.fov) * Math.min(1, rdt * 3);
     winCam();
+    if (WIN.warp) whFrame(window.AION_warpT != null ? AION_warpT : (now - WIN.warp.t0) / 1000); else if (WH.mesh) WH.mesh.visible = false;
     // astro da rota: aproxima, passa ao lado e dá lugar ao próximo
     const b = WIN.cur;
     if (b){
@@ -3610,10 +3636,11 @@ const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
       pos.set([seg[i * 3], seg[i * 3 + 1], z, seg[i * 3], seg[i * 3 + 1], z - len], i * 6);
     }
     WIN.dust.geometry.attributes.position.needsUpdate = true;
-    WIN.dust.material.opacity = WIN.warp ? Math.min(.9, speed * .004) : 0;
+    WIN.dust.material.opacity = 0;   // sem riscos: a viagem agora é o túnel
     far.rotation.y = (WIN.vis ? (WIN.vis.ang || 0) * WIN.vis.side * .08 : 0) + T * .0004;
     if (grade){ grade.uniforms.uTime.value = T; grade.uniforms.uFade.value = 1 + flash * 2.5; grade.uniforms.uExpo.value = 1; grade.uniforms.uTint.value.set(1, 1, 1); }
-    if (bloom) bloom.strength = .8 + flash;
+    // o brilho (bloom) desalinha com a câmera deslocada da janela e marcava retângulos no túnel: some durante a dobra
+    if (bloom) bloom.strength = (.8 + flash) * (1 - (WH.u ? Math.min(1, WH.u.uW.value * 1.2 + WH.u.uCore.value + WH.u.uRingA.value) : 0));
     if (composer) composer.render(); else renderer.render(scene, camera);
     ovDraw(rdt);
   }
