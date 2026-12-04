@@ -773,6 +773,55 @@ body.hm-full .caption{z-index:41;position:relative}
 @media (max-width:759px){#sayB::before{display:none}}
 @keyframes sayPulse{0%,100%{box-shadow:0 0 18px color-mix(in srgb,var(--cy) 22%,transparent),inset 0 0 18px color-mix(in srgb,var(--cy) 8%,transparent)}50%{box-shadow:0 0 38px color-mix(in srgb,var(--cy) 50%,transparent),inset 0 0 26px color-mix(in srgb,var(--cy) 16%,transparent)}}
 @media (prefers-reduced-motion:reduce){#sayB.talk{animation:none}}
+
+/* barra de falar e escrever (estilo do composer do Claude, na estética do AION) */
+.talk{position:fixed;z-index:30;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(580px,calc(100vw - 24px));display:flex;align-items:center;gap:6px;
+  padding:6px 6px 6px 16px;border-radius:999px;border:1px solid var(--line-hi);background:rgba(4,12,28,.78);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  box-shadow:0 0 0 1px rgba(0,0,0,.2),0 8px 30px rgba(0,0,0,.45),0 0 22px color-mix(in srgb,var(--cy) 22%,transparent)}
+.talk input{flex:1;min-width:0;border:0;outline:none;background:none;color:var(--ink);font:500 15px/1.3 var(--fb,system-ui);padding:9px 0}
+.talk input::placeholder{color:var(--dim)}
+.tk-b{flex:none;height:40px;min-width:40px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);display:inline-grid;place-items:center;cursor:pointer;padding:0;transition:background .2s,border-color .2s,color .2s,transform .15s}
+.tk-b svg{width:20px;height:20px}
+.tk-b:hover{border-color:var(--line-hi)}
+.tk-b:active{transform:scale(.94)}
+.tk-b:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
+.tk-mic{background:var(--cy);border-color:var(--cy);color:#021018;box-shadow:0 0 16px color-mix(in srgb,var(--cy) 55%,transparent)}
+.tk-send{display:none}
+.talk.has-text .tk-send{display:inline-grid;background:var(--cy);border-color:var(--cy);color:#021018}
+.talk.has-text .tk-mic{background:rgba(255,255,255,.04);border-color:var(--line);color:var(--cy);box-shadow:none}
+.tk-stop{display:none;grid-auto-flow:column;gap:6px;padding:0 14px;background:rgba(255,77,109,.14);border-color:rgba(255,77,109,.55);color:#ffd5dc;font:700 12px/1 var(--fd,system-ui);letter-spacing:.06em;text-transform:uppercase}
+.tk-stop svg{width:14px;height:14px}
+.tk-live{display:none;align-items:center;gap:8px;flex:none;color:var(--cy);font:700 11px/1 var(--fd,system-ui);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+.tk-live canvas{width:56px;height:24px;display:block}
+body.talk-on .talk{border-color:color-mix(in srgb,var(--cy) 70%,transparent)}
+body.talk-on .tk-live{display:inline-flex}
+body.talk-on .tk-stop{display:inline-grid}
+body.talk-on .tk-mic{display:none}
+body.talk-on .talk input::placeholder{color:color-mix(in srgb,var(--dim) 70%,transparent)}
+@media (max-width:520px){.talk{padding-left:12px;gap:4px}.tk-live canvas{width:40px}.tk-stop span{display:none}.tk-stop{padding:0;min-width:40px}.talk input{font-size:16px}}
+/* sai o que causava confusão: botão do microfone antigo, teclado no canto, ondas em volta do AION e a caixa de chat antiga */
+.dock .voice,#pwave,.chat{display:none!important}
+.caption{margin-bottom:64px}
+
+/* celular e tablet (toque): fechar fácil, nada escondido atrás da barra, um pop-up de cada vez */
+@media (pointer:coarse){
+  .holo .x,.sheet .x,.card-head .x,.vis .x,.dest .x,#holoMap .hm-x,.nav .x{min-width:44px;min-height:44px;width:44px;height:44px;font-size:22px;line-height:1;display:inline-grid;place-items:center}
+  .holo{max-height:calc(100dvh - var(--st,0px) - 150px)!important;overflow:hidden}
+  .holo .holo-b,.holo-body{max-height:calc(100dvh - var(--st,0px) - 230px);overflow:auto;-webkit-overflow-scrolling:touch}
+  .sheet{bottom:calc(76px + var(--sb,0px))!important;height:min(60dvh,560px)!important}
+  .dest{max-height:calc(100dvh - var(--st,0px) - 190px)!important}
+  .vis-in{max-height:calc(100dvh - var(--st,0px) - 190px);overflow:auto}
+  .dest>.x,.vis-in>.x{position:sticky;top:0;float:right;z-index:2;background:rgba(6,15,34,.9);border-radius:50%}
+}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:520px){
+  .talk{bottom:calc(6px + env(safe-area-inset-bottom));width:min(520px,calc(100vw - 180px))}
+  .holo{max-height:calc(100dvh - 120px)!important}
+  .sheet{height:calc(100dvh - 150px)!important;bottom:calc(62px + var(--sb,0px))!important}
+  .dest{top:calc(56px + var(--st,0px))!important;max-height:calc(100dvh - 130px)!important;width:min(380px,calc(100vw - 24px));left:auto!important}
+}
+
+/* notícia sendo narrada */
+.holo .news li.hl{background:color-mix(in srgb,var(--cy) 14%,transparent);border-radius:12px;box-shadow:inset 3px 0 0 var(--cy);transition:background .3s}
 </style>
 </head>
 <body>
@@ -819,6 +868,13 @@ body.hm-full .caption{z-index:41;position:relative}
   </footer>
 </div>
 
+<form class="talk" id="talk" autocomplete="off" aria-label="Falar ou escrever para o AION">
+  <span class="tk-live" id="tkLive" aria-live="polite"><canvas id="tkWave" aria-hidden="true"></canvas><b id="tkState">Ouvindo…</b></span>
+  <input id="tkIn" type="text" enterkeyhint="send" placeholder="Escreva para o AION…" aria-label="Mensagem para o AION">
+  <button type="submit" class="tk-b tk-send" id="tkSend" aria-label="Enviar mensagem" title="Enviar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+  <button type="button" class="tk-b tk-mic" id="tkMic" aria-label="Falar com o AION" title="Falar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11.5" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button>
+  <button type="button" class="tk-b tk-stop" id="tkStop" aria-label="Encerrar a conversa" title="Encerrar"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="7" width="10" height="10" rx="2"/></svg><span>Encerrar</span></button>
+</form>
 <div id="hots"></div>
 <div id="hz" aria-hidden="false"></div>
 <canvas id="pwave" aria-hidden="true"></canvas>
@@ -1365,7 +1421,7 @@ const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
   addEventListener('pagehide', () => { if (conv) brainSave(conv); });
   // mensagem escrita
   const chatEl = $('chat'), chatIn = $('chatIn'), chatLog = $('chatLog');
-  function chatOpen(on){ document.body.classList.toggle('chat-on', on); if (on){ chatRender(); chatIn.focus({preventScroll: true}); } else chatIn.blur(); }
+  function chatOpen(on){ const ti = $('tkIn'); if (on){ ti.focus({preventScroll: true}); } else ti.blur(); }
   function chatRender(){ chatLog.innerHTML = tail.slice(-6).map(m => '<p class="' + (m.r === 'Lowis' ? 'me' : 'ai') + '">' + esc(m.t) + '</p>').join(''); chatLog.scrollTop = chatLog.scrollHeight; }
   $('kbBtn').addEventListener('click', () => chatOpen(!document.body.classList.contains('chat-on')));
   chatEl.addEventListener('submit', e => {
@@ -1377,7 +1433,7 @@ const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const tg = e.target, typing = /INPUT|TEXTAREA|SELECT/.test(tg.tagName) || tg.isContentEditable;
     if (e.key === 'Escape' && document.body.classList.contains('chat-on')){ chatOpen(false); return; }
     // começar a digitar em qualquer lugar abre a caixa (exceto o atalho 1 do microfone e o espaço)
-    if (!typing && !e.ctrlKey && !e.metaKey && !e.altKey && e.key.length === 1 && e.key !== ' ' && e.key !== '1' && !document.body.classList.contains('chat-on')){ e.preventDefault(); chatOpen(true); chatIn.value += e.key; }
+    if (!typing && !e.ctrlKey && !e.metaKey && !e.altKey && e.key.length === 1 && e.key !== ' ' && e.key !== '1' && !document.body.classList.contains('chat-on')){ e.preventDefault(); const ti = $('tkIn'); ti.focus({preventScroll: true}); ti.value += e.key; $('talk').classList.toggle('has-text', !!ti.value.trim()); }
   });
   function tailAdd(me, t){ lastAct = Date.now(); convTurns.push({r: me ? 'Lowis' : 'AION', t: t.slice(0, 2500)}); if (convTurns.length > 400) convTurns.shift(); tail.push({r: me ? 'Lowis' : 'AION', t: t.slice(0, 600)}); if (tail.length > 14) tail = tail.slice(-14); tailAt = Date.now(); store.set('aion-tail', JSON.stringify({at: tailAt, tail}));  if (document.body.classList.contains('chat-on')) chatRender(); }
   async function loadBrain(){
@@ -1505,6 +1561,7 @@ const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
     sbT = setTimeout(() => b.classList.remove('on'), Math.min(30000, 5000 + text.length * 60));
   }
   function ecoSay(text){
+    if (window.AION_narr && AION_narr.on) return;
     const gen = sayGen;
     sayQ = sayQ.then(async () => {
       if (!conv || !conv.eco || gen !== sayGen) return;
@@ -1545,7 +1602,9 @@ const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const was = !!conv; talkIdle(); cap.textContent = (vozId ? 'A Voz ' + vozNum() : 'A voz da ElevenLabs') + ' não respondeu' + (why ? ' (' + why + ')' : '') + '. Sigo com a voz AION 2.';
     setTimeout(function go(){ if (convBusy) return setTimeout(go, 300); if (!conv) startTalk(); }, was ? 400 : 300);
   }
+  let stopWant = false;
   async function startTalk(){
+    stopWant = false;
     if (!gate.hidden) return 'locked'; if (convBusy) return 'busy'; convBusy = true; stopAll(); wakeStop();
     try {
       // a voz AION 2 e o modo texto não dependem do agente do ElevenLabs: se essa consulta falhar, seguem do mesmo jeito
@@ -1567,7 +1626,7 @@ const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
       }
       const [mem, , , brain] = await Promise.all([loadMemory(), listMics(), pollInbox(), loadBrain()]); const ctx0 = context(mem, brain);
       const opts = { agentId: j.agentId,
-        clientTools: { buscar_som: p => spliceSearch(String(p && p.pedido || '')), mudar_cor: p => { const id = corPorNome(String(p && p.cor || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()); if (!id) return 'cores: azul, vermelho, verde, amarelo, golden, roxo, lilás, branco'; setLuz(id); return 'luzes em ' + id; }, abrir_holograma: p => { openHoloMap(p && p.destino); return 'holograma da Via Láctea aberto'; }, fundo_janela: p => setWall(p && p.mood ? String(p.mood) : null), abrir_painel: p => { const id = p && p.painel; const hp = PANEL_MAP[id]; if (hp && window.HOLO){ HOLO.show(hp[0], hp[1]); return 'painel aberto na tela'; } if (CARD[id]) stageAdd(() => show(id, true)); return 'painel na fila da tela'; }, mostrar_visual: p => { const q = Object.assign({}, p || {}); stageAdd(() => showVisual(q)); return 'holograma na fila da tela'; },
+        clientTools: { buscar_som: p => spliceSearch(String(p && p.pedido || '')), mudar_cor: p => { const id = corPorNome(String(p && p.cor || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()); if (!id) return 'cores: azul, vermelho, verde, amarelo, golden, roxo, lilás, branco'; setLuz(id); return 'luzes em ' + id; }, abrir_holograma: p => { openHoloMap(p && p.destino); return 'holograma da Via Láctea aberto'; }, fundo_janela: p => setWall(p && p.mood ? String(p.mood) : null), abrir_painel: p => { if (NARR.on) return 'o AION já está mostrando as notícias na tela, uma por vez'; const id = p && p.painel; const hp = PANEL_MAP[id]; if (hp && window.HOLO){ HOLO.show(hp[0], hp[1]); return 'painel aberto na tela'; } if (CARD[id]) stageAdd(() => show(id, true)); return 'painel na fila da tela'; }, mostrar_visual: p => { const q = Object.assign({}, p || {}); stageAdd(() => showVisual(q)); return 'holograma na fila da tela'; },
           gerar_arquivo: p => { makeFile(p || {}); return 'Gerando. O arquivo aparece no holograma com o botão de baixar; você será avisado quando ficar pronto ou se falhar.'; },
           receber_arquivo: () => { askFile(); return 'Holograma de envio aberto: ele pode escolher o arquivo ou arrastar para a tela.'; } },
         onDisconnect: () => { if (!conv) return; if (!useRes && !heardAgent && Date.now() - convStart < 9000) return toReserve('não abriu'); talkIdle(); cap.textContent = 'Conversa encerrada.'; },
@@ -1595,6 +1654,7 @@ const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
       catch(e){ if (!useRes && !/Permission|NotAllowed|denied|NotFound|Overconstrained/i.test(String(e && (e.name + ' ' + e.message)))){ convBusy = false; toReserve('não abriu'); return 'fail'; } throw e; }
       c.eco = eco;
       if (!eco){ try { c.setMicMuted(false); } catch(e){} }
+      if (stopWant){ stopWant = false; conv = c; endTalk(); return 'ok'; }
       conv = c; convTurns = []; convStart = Date.now(); inPeak = 0; S.listening = true; lastMem = mem || []; applyVol(); cap.textContent = 'Pode falar, estou ouvindo.'; lastAct = Date.now(); wakeStop();
       try { c.sendContextualUpdate(ctx0); } catch(e){}
       if (pendingFile){ const pf = pendingFile; pendingFile = ''; setTimeout(() => { try { c.sendUserMessage(pf); } catch(e){} }, 600); }
@@ -1653,6 +1713,67 @@ const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
     try { conv.sendUserMessage(text); } catch(e){}
   }
   window.AION_ask = ask;
+  /* ----- notícias narradas: abre a tela da notícia, o AION fala dela, fecha e passa para a próxima, sempre em sincronia ----- */
+  const NARR = {on: false};
+  window.AION_narr = NARR;
+  async function narrateNews(only){
+    if (!window.HOLO) return false;
+    for (let k = 0; k < 25 && !D; k++) await new Promise(r => setTimeout(r, 200));
+    if (!D) return false;
+    const TABS = only ? [only] : ['ai', 'mkt', 'sep'], NOME = {ai: 'inteligência artificial', mkt: 'marketing', sep: 'Palmeiras'}, per = only ? 4 : 2;
+    const items = [];
+    TABS.forEach(tb => { const L = (D[tb] || []); const pt = L.map((n, i) => ({n, i})).filter(x => x.n.lang !== 'en'); (pt.length ? pt : L.map((n, i) => ({n, i}))).slice(0, per).forEach((x, j) => items.push({tab: tb, idx: x.i, n: x.n, first: j === 0})); });
+    if (!items.length){ HOLO.show('news', TABS[0]); return true; }
+    stopAll(); const id = run; NARR.on = true; stageClear();
+    if (conv && !conv.eco){ try { conv.setVolume({volume: 0}); conv.setMicMuted(true); } catch(e){} try { conv.sendContextualUpdate('O AION está narrando as notícias pela tela agora, uma por vez. Não fale nem abra painéis até ele terminar.'); } catch(e){} }
+    const say = async t => { if (modo === 'texto'){ sayBubble(t); return wait(1800 + t.length * 55, id); } return speak(t, id); };
+    try {
+      for (let k = 0; k < items.length; k++){
+        const it = items[k], n = it.n;
+        HOLO.show('news', it.tab); await wait(450, id); HOLO.highlight(it.idx);
+        const sum = n.summary ? String(n.summary).split(/(?<=[.!?])\s/)[0].slice(0, 220) : '';
+        const txt = (it.first ? (k === 0 ? 'Começando por ' : 'Agora, ') + NOME[it.tab] + '. ' : 'Também: ') + n.title + (n.source ? ', segundo ' + n.source + '.' : '.') + (sum && sum !== n.title ? ' ' + sum : '');
+        cap.textContent = n.title;
+        if (!await say(txt)) break;
+        if (!await wait(500, id)) break;
+        if (k < items.length - 1 && items[k + 1].tab !== it.tab){ HOLO.close(); if (!await wait(350, id)) break; }
+      }
+      if (id === run){ await say('Essas são as principais de hoje. Quer que eu aprofunde alguma?'); HOLO.close(); }
+    } finally { NARR.on = false; if (conv && !conv.eco){ applyVol(); try { conv.setMicMuted(false); } catch(e){} } }
+    return true;
+  }
+  window.AION_news = narrateNews;
+  /* ----- celular: um pop-up de cada vez e toque fora fecha (painel holográfico, cartão, imagem e chegada da viagem) ----- */
+  const OV_SEL = '.holo,#card,#vis,#dest,.talk,.rail,.hz,.top,.brand,#cfg,#nav,#holoMap,.gate,button,a,input,select,textarea';
+  function closeOthers(keep){
+    if (keep !== 'holo' && window.HOLO && HOLO.close) try { HOLO.close(); } catch(e){}
+    if (keep !== 'card' && current) hide();
+    if (keep !== 'vis' && vis.classList.contains('on')) visHide();
+    if (keep !== 'dest' && $('dest') && !$('dest').hidden) $('dest').hidden = true;
+  }
+  window.AION_closeOthers = closeOthers;
+  addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' || e.target.closest(OV_SEL)) return; closeOthers(null); }, true);
+  if (TOUCH) new MutationObserver(ms => ms.forEach(m => { const el = m.target;
+    if (el.id === 'card' && !el.hidden) closeOthers('card');
+    else if (el.id === 'dest' && !el.hidden) closeOthers('dest');
+    else if (el.id === 'vis' && el.classList.contains('on')) closeOthers('vis');
+    else if (el.id === 'holo' && !el.hidden) closeOthers('holo'); }))
+    .observe(document.body, {subtree: true, attributes: true, attributeFilter: ['hidden', 'class']});
+  /* ----- barra de falar e escrever: microfone abre a conversa, Encerrar corta na hora (inclusive enquanto conecta) ----- */
+  const talkF = $('talk'), tkIn = $('tkIn'), tkWave = $('tkWave'), tkState = $('tkState');
+  tkIn.addEventListener('input', () => talkF.classList.toggle('has-text', !!tkIn.value.trim()));
+  talkF.addEventListener('submit', e => { e.preventDefault(); const t = tkIn.value.trim(); if (!t) return; tkIn.value = ''; talkF.classList.remove('has-text');
+    tailAdd(true, t);
+    if (/not[ií]cia|manchete|novidade/i.test(t)){ heardPanel(t); return; }   // notícias: o AION narra pela tela, sem o agente falar por cima
+    heardPanel(t);
+    if (conv){ try { S.thinking = true; conv.sendUserMessage(t); } catch(err){ cap.textContent = 'Não consegui enviar: ' + String(err.message || err).slice(0, 100); } }
+    else { pendingFile = t; startTalk(); } });
+  $('tkMic').addEventListener('click', () => { if (conv || convBusy) return; if (TTS.ok){ try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch(e){} } startTalk(); });
+  $('tkStop').addEventListener('click', () => { stopAll(); if (conv){ if (conv.eco && S.speaking) try { ecoInterrupt(); } catch(e){} endTalk(); } else if (convBusy) stopWant = true; S.speaking = S.listening = S.thinking = false; cap.textContent = 'Conversa encerrada.'; });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && (conv || convBusy) && !document.body.classList.contains('hm-on')) $('tkStop').click(); });
+  (function tk(){ const on = !!(conv || convBusy); document.body.classList.toggle('talk-on', on);
+    if (on){ const [st] = micState(); if (tkState.textContent !== st) tkState.textContent = st; drawWave(tkWave, false); }
+    requestAnimationFrame(tk); })();
 
   /* ----- ações rápidas, cenários, iluminação ----- */
   const askF = $('ask'), askIn = $('askIn');
@@ -1868,7 +1989,7 @@ const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
     else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight'){ const i = SCENES.findIndex(s => s.id === S.scene); setScene(SCENES[(i + (e.key === 'ArrowRight' ? 1 : SCENES.length - 1)) % SCENES.length].id); }
   });
   // tocar no AION na cena: conversa / interrompe
-  addEventListener('aion-bot-tap', () => mic.click());
+  // tocar no AION não liga mais a conversa: só a barra (falar/escrever) e o nome 'AION' fazem isso
   setInterval(() => { if (current && autoCard){ if (S.speaking) quiet = 0; else if (++quiet >= 8) hide(); } }, 1000);
   // aviso do Orbit com vídeo: abre o vídeo num holograma verde do Orbit
   const vidUrl = t => { const m = /https:\/\/[^\s"'<>]+\.(?:mp4|webm|mov)(?:\?[^\s"'<>]*)?/i.exec(String(t || '')); return m ? m[0] : ''; };
@@ -2300,7 +2421,7 @@ const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (has(/holograma|mapa (da|de) galaxia|via lactea|mapa estelar|mapa das estrelas|buraco negro|nebulosa/) && !has(/fundo de tela|papel de parede/)){ openHoloMap(); return; }
     let p = null;
     if (has(/\bavisos?\b|alertas?|notificac|tarefas?\b/)) p = ['alerts', 'avisos'];
-    else if (has(/noticia|manchete|novidade/)) p = ['news', has(/palmeiras|verdao/) ? 'sep' : has(/marketing|\bmkt\b|nicho/) ? 'mkt' : 'ai'];
+    else if (has(/noticia|manchete|novidade/)){ const only = has(/palmeiras|verdao/) ? 'sep' : has(/marketing|\bmkt\b|nicho/) ? 'mkt' : has(/\b(ia|ias|inteligencia artificial)\b/) ? 'ai' : null; narrateNews(only); return; }
     else if (has(/palmeiras|verdao/)) p = ['news', 'sep'];
     else if (has(/\bclima\b|previsao|vai chover|chuva|temperatura|quantos graus|\btempo (hoje|amanha|agora|la fora)|faz frio|calor/)) p = ['clima'];
     else if (has(/mixag|\bmix\b|masteriz|\bmaster\b|plugin|\brack\b|equaliz|compress(ao|or)|reverb|ableton/)) p = ['mix', has(/plugin/) ? 'plug' : has(/\brack\b/) ? 'rack' : 'dicas'];
@@ -2505,7 +2626,8 @@ const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (cur === id){ pinned = true; paintH(true); return true; }
       open(id, r && r.width ? [r.left, r.top, r.width, r.height] : [innerWidth / 2, 80, 1, 1], where); pinned = true; return true;
     }
-    return {open, close, show, stale(){ const d = new Date(Date.now() - 3 * 36e5).toISOString().slice(0, 10); for (const k in DAILY) if (DAILY[k] && DAILY[k].day !== d) delete DAILY[k]; }, refresh(){ badges(); if (cur && cur !== 'ia' && cur !== 'mix') paintH(false); }};
+    function highlight(i){ const li = pane.querySelectorAll('.news li'); li.forEach((x, k) => x.classList.toggle('hl', k === i)); const el = li[i]; if (el) el.scrollIntoView({block: 'nearest', behavior: 'smooth'}); }
+    return {open, close, show, highlight, stale(){ const d = new Date(Date.now() - 3 * 36e5).toISOString().slice(0, 10); for (const k in DAILY) if (DAILY[k] && DAILY[k].day !== d) delete DAILY[k]; }, refresh(){ badges(); if (cur && cur !== 'ia' && cur !== 'mix') paintH(false); }};
   })();
   renderCards(); load(); loadVelt(store.get('aion-key')); elProbe(); pollInbox(); loadBrain();
   setInterval(() => { load(); loadVelt(store.get('aion-key')); }, 30 * 60 * 1000);
@@ -3932,9 +4054,9 @@ const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
   /* ---------- passeio pela nave: lugares (px no chão da imagem), direção para onde ele olha ao chegar e o que faz lá ---------- */
   const SPOTS = {
     home:    {px: null, face: 0, action: null},
-    studio:  {px: [720, 800], h: 300, face: -2.25, action: 'use'},    // ao lado da mesa de produção, de frente para os monitores
-    console: {px: [1330, 830], h: 345, face: 2.35, action: 'use'},    // diante do console da direita
-    window:  {px: [960, 750], h: 285, face: Math.PI, action: 'gaze'}  // perto do vidro, olhando o espaço
+    studio:  {px: [700, 900], face: -1.9, action: 'use'},    // ao lado da mesa de produção, de frente para os monitores
+    console: {px: [1290, 905], face: 1.95, action: 'use'},    // diante do console da direita
+    window:  {px: [960, 840], face: Math.PI, action: 'gaze'}  // perto do vidro, olhando o espaço
   };
   const WALK = {pos: new THREE.Vector3(), ready: false, to: 'home', at: 'home', walking: false, yaw: 0, roomPos: null, since: performance.now(), want: 'home', wantT: 0};
   function spotPos(n){ const s = SPOTS[n]; return n === 'home' || !s.px ? HOME.clone() : groundOf(s.px[0], s.px[1]); }
@@ -3959,7 +4081,7 @@ const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const turnTo = (a, b, k) => a + angDiff(a, b) * Math.min(1, k);
   scene.add(key.target);
   // tocar no AION onde ele estiver (fora da plataforma) também chama a conversa
-  addEventListener('click', e => { if (!A || WALK.at === 'home' && !WALK.walking) return; if (e.target.closest('button,a,input,.holo,.rail,.hz,.dock,.cfg,.sheet,#holoMap')) return;
+  if (false) addEventListener('click', e => { if (!A || WALK.at === 'home' && !WALK.walking) return; if (e.target.closest('button,a,input,.holo,.rail,.hz,.dock,.cfg,.sheet,#holoMap')) return;
     const top = WALK.pos.clone().add(new THREE.Vector3(0, 1.2, 0)).project(camera), bot = WALK.pos.clone().project(camera);
     const x = (bot.x + 1) / 2 * W, y0 = (1 - top.y) / 2 * H, y1 = (1 - bot.y) / 2 * H, hw = (y1 - y0) * .32;
     if (Math.abs(e.clientX - x) < hw && e.clientY > y0 && e.clientY < y1) dispatchEvent(new CustomEvent('aion-bot-tap')); });
@@ -3989,7 +4111,7 @@ const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (WALK.walking){ const tgt = spotPos(WALK.to), left = tgt ? tgt.clone().sub(WALK.pos).setY(0).length() : 0, pr = Math.min(1, Math.max(0, 1 - left / (WALK.total || 1))), e = pr * pr * (3 - 2 * pr);
       curH = WALK.fromH + (wantH(WALK.to) - WALK.fromH) * e; }
     else curH = wantH(WALK.at || 'home');
-    const sc = curH / natH(WALK.pos); A.root.scale.setScalar(sc); blob.scale.set(sc, sc * .7, sc);
+    const sc = HOMEH / natH(WALK.pos); A.root.scale.setScalar(sc); blob.scale.set(sc, sc * .7, sc);   // mesmo tamanho em toda a nave
     A.root.position.copy(WALK.pos); A.root.rotation.y = WALK.yaw;
     blob.position.set(WALK.pos.x, .002, WALK.pos.z); floorGlow.position.set(WALK.pos.x, .05, WALK.pos.z + .3);
     key.position.set(WALK.pos.x - 1.8, 2.6, WALK.pos.z + 2); key.target.position.copy(WALK.pos); key.target.updateMatrixWorld();
